@@ -21,7 +21,7 @@ blob-report/
 TEST*.xml
 *.log
 
-# Python (methods/ + report_service/)
+# Python (methods/)
 .venv/
 *.py[cod]
 __pycache__/

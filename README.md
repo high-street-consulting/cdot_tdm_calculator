@@ -20,7 +20,6 @@ with no subdirectory to descend into.
 | `scripts/` | Build-time Node scripts: catalog sync and third-party licence generation. |
 | `strategy-catalog/` | TDM strategy **content**: one YAML per strategy + `build.py` that validates and compiles them to `compiled/strategies.json` (the app's data). Closed-form math lives in each YAML's `compute:` block (see [`strategy-catalog/COMPUTE_DSL.md`](strategy-catalog/COMPUTE_DSL.md)). |
 | `methods/` | The Python **calculation engine** (`strategy_calculations.py`, `strategy_compute.py`) that the TypeScript port is validated against, plus the golden-fixture generators. |
-| `report_service/` | Proof-of-concept server-side accessible-PDF export (WeasyPrint). |
 | `docs/` | Deployment, methodology, and status docs — including [`docs/app-architecture.md`](docs/app-architecture.md), the app's design decisions and known issues. |
 
 > **The data pipeline lives in a separate private repository.** The travel-model

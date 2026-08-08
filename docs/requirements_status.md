@@ -10,7 +10,7 @@ lives in the private data repository, not here; the requirement IDs below
 
 ## Headline
 
-The project is **well past the Sprint-1 proof of concept**; it is a working React single-page web application. **Essentially all "Must Have" functional requirements are implemented.** The remaining work is concentrated in: (1) **external compliance** items (third-party accessibility audit + VPAT, CDOT OIT/AWS production hosting), (2) **user-facing documentation** (user guide, quick-start, tutorial video; the in-app Help modal is scaffolded to hold the last two), and (3) a few **Should/Could-Have** enhancements (corridor select-link analysis, presentation charts, save/resume).
+The project is **well past the Sprint-1 proof of concept**; it is a working React single-page web application. **Essentially all "Must Have" functional requirements are implemented.** The remaining work is concentrated in: (1) **external compliance** items (third-party accessibility audit + VPAT, CDOT OIT production hosting), (2) **user-facing documentation** (user guide, quick-start, tutorial video; the in-app Help modal is scaffolded to hold the last two), and (3) a few **Should/Could-Have** enhancements (corridor select-link analysis, presentation charts, save/resume).
 
 ---
 
@@ -68,7 +68,7 @@ The project is **well past the Sprint-1 proof of concept**; it is a working Reac
 | OR-01 | Must | ✅ | Total VMT reduction as % and absolute. |
 | OR-02 | Must | ✅ | Per-strategy contribution broken out (cart + report). |
 | OR-03 | Should | ✅ | GHG (t CO₂e/yr) + "cars off-road" co-benefit in cart and report. |
-| OR-04 | Must | ✅ | Formatted report with inputs, strategies, methodology refs, results. Accessible PDF/UA via server-side WeasyPrint is a PoC in `report_service/` (production wiring TBD). |
+| OR-04 | Must | ✅ | Formatted report with inputs, strategies, methodology refs, results. Delivered as an **accessible HTML report view** — semantic headings, real tables, and text that reflows and is screen-reader readable — with the browser's own print-to-PDF for a paper copy. A server-side PDF/UA renderer was prototyped and **dropped 2026-08-08**: it required an AWS compute footprint for a file format the HTML view already serves accessibly. |
 | OR-05 | Should | ✅ | CSV export of results (`data/exportCsv.ts`). |
 | OR-06 | Could | ⬜ | No charts/graphics; contributions shown numerically. |
 
@@ -76,7 +76,7 @@ The project is **well past the Sprint-1 proof of concept**; it is a working Reac
 
 | ID | Pri | Status | Notes |
 |----|-----|--------|-------|
-| AC-01 | Must | 🟡 | Built to accessibility best practices (skip link, ARIA, accessible native-`<dialog>` modals, keyboard selection, accessible PDF approach). **Formal WCAG 2.1/2.2 AA conformance pending the AC-04 audit.** |
+| AC-01 | Must | 🟡 | Built to accessibility best practices (skip link, ARIA, accessible native-`<dialog>` modals, keyboard selection, accessible HTML report view). **Formal WCAG 2.1/2.2 AA conformance pending the AC-04 audit.** |
 | AC-02 | Must | 🟡 | Screen-reader-compatible interface is the chosen path; a phone-based alternative is not established. |
 | AC-03 | Must | ✅ | Footer links to the CDOT Accessibility page. |
 | AC-04 | Must | 🔵 | Third-party audit + VPAT: not yet conducted (external; budget 1–3 weeks before release). |
@@ -103,7 +103,7 @@ The project is **well past the Sprint-1 proof of concept**; it is a working Reac
 | AGOL hosted feature layers | ✅ | Enriched TAZ feature layer + vector tile layer for display. |
 | GTFS → hosted service | 🟡 | Transit service attributes baked into the enriched TAZ layer rather than a standalone GTFS-derived service. |
 | Pre-computed lookup tables | ✅ | The enriched per-TAZ table is the precomputed input. |
-| Hosting (AWS/S3 via CDOT OIT) | ⬜ | Currently on High Street Bitbucket Pages (staging). AWS hosting is documented (`docs/aws-hosting-recommendation.md`) but **production provisioning with CDOT OIT is pending.** |
+| Hosting (AWS/S3 via CDOT OIT) | ⬜ | Interim hosting on a High Street Cloudflare Worker; **production provisioning with CDOT OIT is pending.** Our AWS architecture recommendation was withdrawn 2026-08-08 — it existed mainly to give the server-side PDF renderer a compute footprint, and that renderer is gone. The app is a pure static build, so it drops onto S3, IIS or any static host without further design. |
 
 ## 8. Sprint 1: Lo-Fi Proof of Concept
 
@@ -116,7 +116,7 @@ The project is **well past the Sprint-1 proof of concept**; it is a working Reac
 **Required for release (Must-Have / compliance):**
 1. **AC-04: Third-party accessibility audit + VPAT** (external; 1–3 wks). Gating for public release.
 2. **AC-01 / AC-02: Accessibility remediation** from the audit; settle the non-visual access alternative.
-3. **Production hosting** on CDOT OIT AWS/S3 (tech-stack §5.1; coordinate with OIT); currently staging only.
+3. **Production hosting** on CDOT OIT infrastructure (tech-stack §5.1; coordinate with OIT); interim hosting only. The build is static with no server-side dependency, so this is a provisioning task, not a design one.
 4. **AC-05**: Engage CDOT Communications for the compliance review.
 5. **DI-02**: Refresh baseline to the **2025 SWTDM** base year when available (formulas are %-based, so no recalibration expected).
 
