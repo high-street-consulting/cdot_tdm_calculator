@@ -357,7 +357,7 @@ export function MethodologyView() {
             <tr><td>residential_density</td><td>{ELASTICITIES.residential_density}</td><td>Stevens (2016)</td></tr>
             <tr><td>employment_density</td><td>{ELASTICITIES.employment_density}</td><td>Stevens (2016)</td></tr>
             <tr><td>intersection_density</td><td>{ELASTICITIES.intersection_density}</td><td>Stevens (2016)</td></tr>
-            <tr><td>bike_facility</td><td>+{ELASTICITIES.bike_facility}</td><td>CAPCOA T-21 effect size</td></tr>
+            <tr><td>bike_facility</td><td>+{ELASTICITIES.bike_facility}</td><td>CAPCOA T-19-A / T-20 effect size</td></tr>
             <tr><td>induced_demand_freeway</td><td>+{ELASTICITIES.induced_demand_freeway}</td><td>Duranton & Turner (2011) long-run</td></tr>
             <tr><td>induced_demand_arterial</td><td>+{ELASTICITIES.induced_demand_arterial}</td><td>Duranton & Turner (2011)</td></tr>
             <tr><td>induced_demand_collector</td><td>+{ELASTICITIES.induced_demand_collector}</td><td>Duranton & Turner (2011)</td></tr>
@@ -374,13 +374,13 @@ export function MethodologyView() {
             </tr>
           </thead>
           <tbody>
-            <tr><td>tmo_voluntary_ctr_per_eligible</td><td>{(PROGRAM_EFFECTS.tmo_voluntary_ctr_per_eligible * 100).toFixed(0)}%</td><td>TMO/TMA coverage: CAPCOA TRT-1 midpoint</td></tr>
-            <tr><td>commute_program_per_eligible</td><td>{(PROGRAM_EFFECTS.commute_program_per_eligible * 100).toFixed(0)}%</td><td>Marketing / incentives: CAPCOA TRT-7 midpoint</td></tr>
-            <tr><td>parking_cashout_per_eligible</td><td>{(PROGRAM_EFFECTS.parking_cashout_per_eligible * 100).toFixed(0)}%</td><td>Parking cash-out: CAPCOA TRT-15</td></tr>
-            <tr><td>tod_mode_share_ratio</td><td>{PROGRAM_EFFECTS.tod_mode_share_ratio.toFixed(1)}×</td><td>TOD-resident transit share vs. area: CAPCOA LUT-4</td></tr>
+            <tr><td>tmo_voluntary_ctr_per_eligible</td><td>{(PROGRAM_EFFECTS.tmo_voluntary_ctr_per_eligible * 100).toFixed(0)}%</td><td>TMO/TMA coverage: CAPCOA T-5 midpoint</td></tr>
+            <tr><td>commute_program_per_eligible</td><td>{(PROGRAM_EFFECTS.commute_program_per_eligible * 100).toFixed(0)}%</td><td>Marketing / incentives: CAPCOA T-7 (marketing) / T-5–T-6 (incentive) midpoint</td></tr>
+            <tr><td>parking_cashout_per_eligible</td><td>{(PROGRAM_EFFECTS.parking_cashout_per_eligible * 100).toFixed(0)}%</td><td>Parking cash-out: CAPCOA T-13</td></tr>
+            <tr><td>tod_mode_share_ratio</td><td>{PROGRAM_EFFECTS.tod_mode_share_ratio.toFixed(1)}×</td><td>TOD-resident transit share vs. area: CAPCOA T-3</td></tr>
             <tr><td>tod_max_transit_share</td><td>{(PROGRAM_EFFECTS.tod_max_transit_share * 100).toFixed(0)}%</td><td>Realistic ceiling for TOD-resident transit share</td></tr>
-            <tr><td>sharrows_bike_share_boost</td><td>+{(PROGRAM_EFFECTS.sharrows_bike_share_boost * 100).toFixed(0)}%</td><td>Sharrows / on-street bike: CAPCOA T-19</td></tr>
-            <tr><td>end_of_trip_bike_share_boost</td><td>+{(PROGRAM_EFFECTS.end_of_trip_bike_share_boost * 100).toFixed(0)}%</td><td>End-of-trip facilities: CAPCOA T-29</td></tr>
+            <tr><td>sharrows_bike_share_boost</td><td>+{(PROGRAM_EFFECTS.sharrows_bike_share_boost * 100).toFixed(0)}%</td><td>Sharrows / on-street bike: CAPCOA T-19-A / T-20</td></tr>
+            <tr><td>end_of_trip_bike_share_boost</td><td>+{(PROGRAM_EFFECTS.end_of_trip_bike_share_boost * 100).toFixed(0)}%</td><td>End-of-trip facilities: CAPCOA T-10</td></tr>
           </tbody>
         </table>
 

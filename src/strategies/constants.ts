@@ -64,20 +64,20 @@ export const ELASTICITIES = {
   residential_density:   -0.22,    // Stevens 2016
   employment_density:    -0.07,    // Stevens 2016
   intersection_density:  -0.12,    // Stevens 2016
-  bike_facility:          0.07,    // CAPCOA T-21
+  bike_facility:          0.07,    // CAPCOA T-19-A / T-20
   induced_demand_freeway: 1.00,    // Duranton & Turner 2011 long-run
   induced_demand_arterial:0.60,
   induced_demand_collector:0.40,
 } as const;
 
 export const PROGRAM_EFFECTS = {
-  tmo_voluntary_ctr_per_eligible: 0.04,   // CAPCOA TRT-1 midpoint
+  tmo_voluntary_ctr_per_eligible: 0.04,   // CAPCOA T-5 midpoint (formerly TRT-1)
   parking_cashout_per_eligible:   0.12,
   commute_program_per_eligible:   0.02,   // midpoint (CAPCOA 2021 T-7 / CTR)
   commute_marketing_per_eligible: 0.01,   // marketing/outreach-only (CAPCOA 2021 T-7 low end)
-  commute_incentive_per_eligible: 0.03,   // incentive-heavy campaign (2010 TRT-13 evidence)
+  commute_incentive_per_eligible: 0.03,   // incentive-heavy campaign (CAPCOA T-5–T-6; 2010 TRT-13 evidence)
   trip_to_vmt_factor:             1.0,    // neutral vmt↔trips ratio (parking pricing engine)
-  tod_mode_share_ratio:           4.9,    // CAPCOA LUT-4
+  tod_mode_share_ratio:           4.9,    // CAPCOA T-3 (formerly LUT-4)
   tod_max_transit_share:          0.50,
   tod_default_pct_taz_in_tod:     0.10,
   sharrows_bike_share_boost:      0.15,

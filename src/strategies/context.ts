@@ -399,7 +399,7 @@ const builders: Partial<Record<StrategyKey, Builder>> = {
       {
         label: "Effect size",
         value: `ε = ${ELASTICITIES.bike_facility}`,
-        source: "CAPCOA T-21 (sharrows / bike lane)",
+        source: "CAPCOA T-19-A / T-20 (sharrows / bike lane)",
       },
     ];
   },
@@ -427,7 +427,7 @@ const builders: Partial<Record<StrategyKey, Builder>> = {
       {
         label: "Bike-share boost",
         value: fmtPct1(boost),
-        source: "CAPCOA T-21 (sharrows / bike-lane retrofit)",
+        source: "CAPCOA T-19-A / T-20 (sharrows / bike-lane retrofit)",
         overrideKey: "adj",
         rawValue: boost,
       },
@@ -465,7 +465,7 @@ const builders: Partial<Record<StrategyKey, Builder>> = {
       {
         label: "Bike-share boost",
         value: fmtPct1(boost),
-        source: "CAPCOA T-21 (end-of-trip facilities)",
+        source: "CAPCOA T-10 (end-of-trip facilities)",
         overrideKey: "adj",
         rawValue: boost,
       },
@@ -573,7 +573,7 @@ const builders: Partial<Record<StrategyKey, Builder>> = {
       {
         label: "TOD multiplier",
         value: `${ratio.toFixed(1)}× area transit share`,
-        source: "CAPCOA LUT-4 (Lund 2004 / Cervero 2007)",
+        source: "CAPCOA T-3 (Lund 2004 / Cervero 2007)",
       },
       {
         label: "Realistic ceiling",
@@ -620,7 +620,7 @@ const builders: Partial<Record<StrategyKey, Builder>> = {
       {
         label: "Per-eligible reduction",
         value: fmtPct1(r),
-        source: "CAPCOA TRT-1 (voluntary CTR midpoint)",
+        source: "CAPCOA T-5 (voluntary CTR midpoint)",
         overrideKey: "r_ctr",
         rawValue: r,
       },
@@ -641,7 +641,7 @@ const builders: Partial<Record<StrategyKey, Builder>> = {
         label: "Per-eligible reduction",
         value: fmtPct1(r),
         projected: eligible > 0 ? `${fmtPct1(eligible * r)} of commute trips reduced` : undefined,
-        source: "CAPCOA TRT-7 (marketing, low end)",
+        source: "CAPCOA T-7 (marketing, low end)",
       },
     ];
   },
@@ -659,7 +659,7 @@ const builders: Partial<Record<StrategyKey, Builder>> = {
         label: "Per-eligible reduction",
         value: fmtPct1(r),
         projected: eligible > 0 ? `${fmtPct1(eligible * r)} of commute trips reduced` : undefined,
-        source: "CAPCOA TRT-13 (incentive-heavy campaign)",
+        source: "CAPCOA T-5–T-6 (incentive-heavy campaign)",
       },
     ];
   },

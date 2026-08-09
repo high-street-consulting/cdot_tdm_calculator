@@ -83,3 +83,20 @@ test.describe("Requirements — UI / outputs / accessibility / docs", () => {
     expect(after).toBeGreaterThan(0);
   });
 });
+
+// MC-04 (documented citations): the catalog was migrated to the 2021 CAPCOA
+// Handbook's single T- series, but the citations duplicated in the hand-written
+// TypeScript were missed — the Methodology page still showed retired 2010 codes,
+// and cited T-21 (Carshare) for a bike facility and T-29 (Reduce Transit Fares)
+// for end-of-trip storage. Both would mislead a practitioner checking the work.
+test.describe("Requirements — methodology citations", () => {
+  test("MC-04: no retired 2010 CAPCOA codes are shown to users", async ({ page }) => {
+    await page.goto("/#/methodology");
+    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+    const body = await page.locator("body").innerText();
+    expect(body.match(/\b(TRT|LUT)-\d+/g) ?? []).toHaveLength(0);
+    // T-21 and T-29 are real measures, just not these ones.
+    expect(body).not.toMatch(/bike_facility[\s\S]{0,80}T-21/);
+    expect(body).not.toMatch(/end_of_trip[\s\S]{0,80}T-29/);
+  });
+});
