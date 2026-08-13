@@ -1,9 +1,12 @@
 // Top-level app shell.
 //
 // Routing: HashRouter so each view has a deep-linkable URL (#/area,
-// #/strategies, #/strategies/:id, #/cart, #/methodology, #/data). Hash
-// routing avoids needing server-side rewrites on the static bitbucket
-// pages deploy.
+// #/strategies, #/strategies/:id, #/cart, #/report, #/methodology, #/data).
+// Hash routing is a hosting decision, not a preference: the part after "#"
+// never reaches the server, so no host needs rewrite rules — which is what lets
+// the app drop onto CDOT's IIS as a plain file copy, with no URL Rewrite module
+// and no deep-link 404s. Don't switch to BrowserRouter without reading
+// docs/deployment.md first.
 //
 // Layout: a single <Layout> component owns all cross-route state: the
 // selected TAZ ids, fetched TazInputs, the basket, the working-values

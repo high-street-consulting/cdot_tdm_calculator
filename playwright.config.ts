@@ -1,3 +1,9 @@
+// Playwright config for the E2E suite in e2e/ (see e2e/README.md for what each
+// spec pins). Everything runs against the LOCAL dev server, which Playwright
+// starts itself (`webServer` below) — no deployed environment is involved, so
+// the suite is safe to run at any time and is the gate to run before building a
+// release package.
+
 import { existsSync } from "node:fs";
 import { defineConfig, devices } from "@playwright/test";
 

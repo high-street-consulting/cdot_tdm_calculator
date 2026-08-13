@@ -1,3 +1,10 @@
+// Unit tests for the CAPCOA combination engine (combineEngine.ts): multiplicative
+// dampening within a purpose pool, the place-type cap tiers, and place-type
+// classification. Fixture caps are declared locally rather than read from the
+// catalog, so these assertions pin the arithmetic and stay valid when the
+// published cap values change. Wiring into computeResults is covered separately
+// by compute.combination.test.ts; the spec is tdm_strategy_combination_spec.md.
+
 import { describe, it, expect } from "vitest";
 import {
   combineFractions,

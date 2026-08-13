@@ -32,18 +32,33 @@ ending in /cdot-tdm-calculator-iis/.
 Where it can be deployed
 ------------------------
 Asset paths in index.html are RELATIVE ("./assets/..."), so this build works
-both at a site root and inside a virtual directory, with no rebuild:
+both at a site root and inside a virtual directory, with no rebuild. The same
+package is intended for both environments:
 
-    https://example.codot.gov/                 -> works
-    https://example.codot.gov/tdm-calculator/  -> works
+    https://test.dtdapps.codot.gov/tdm-calc/   -> staging
+    https://dtdapps.codot.gov/tdm-calc/        -> production
 
 One caveat: request the directory WITH a trailing slash. IIS normally issues
 that redirect automatically for a directory request, so this is rarely an issue
-in practice, but a link written as ".../tdm-calculator" (no slash) that is not
-redirected will resolve the relative asset paths one level too high.
+in practice, but a link written as ".../tdm-calc" (no slash) that is not
+redirected will resolve the relative asset paths one level too high, and the
+page will come up blank. Any link published to users should include the slash.
 
-If you would prefer absolute paths pinned to a known path, we can supply a
+If you would prefer absolute paths pinned to /tdm-calc/, we can supply a
 rebuild — it is a one-line build flag on our side.
+
+
+After deploying: a 60-second check
+----------------------------------
+  1. Open the URL WITH its trailing slash. The map should draw within a few
+     seconds and the page should not be blank.
+  2. Click a zone on the map. It should fill blue and the "Project area" and
+     "Baseline VMT" figures at the top should populate. (If the page renders but
+     the map never draws, this is almost always the outbound-access item below,
+     not a deployment error.)
+  3. Confirm the version: open the browser console (F12) and enter
+     window.__BUILD__ — the "sha" it reports should match the source commit at
+     the top of this file.
 
 
 Routing

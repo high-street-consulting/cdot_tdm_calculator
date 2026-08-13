@@ -10,8 +10,9 @@ import { useEffect, useRef } from "react";
 
 // ── Asset URLs ───────────────────────────────────────────────────────────
 // All served from public/, so each must carry BASE_URL: the app is deployed
-// both at a root ("/") on Cloudflare and under a subpath on IIS, and a
-// hardcoded "/..." 404s on the latter.
+// under a virtual directory on CDOT's IIS (/tdm-calc/) as well as at a root
+// ("/") on the interim Cloudflare staging, and a hardcoded "/..." 404s on the
+// former. Same rule applies anywhere else in the app that points at public/.
 //
 // The MP4 is H.264/AAC 1280x720, re-encoded to ~5.9 MiB. Cloudflare Workers
 // Static Assets caps an individual file at 25 MiB and the 30 MiB original

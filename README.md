@@ -5,7 +5,14 @@ of Transportation Demand Management (TDM) strategies for transportation projects
 across Colorado, supporting PD 1601 analysis, grant applications, and planning.
 Built for the CDOT Office of Innovative Mobility.
 
-**Live:** https://tdm.highstreet.work/
+**Hosted by CDOT on IIS**, which is where the app lives long-term. A release is a
+zip built by [`npm run package:iis`](#releasing-to-cdot) and handed to CDOT.
+
+| Environment | URL | State (as of 2026-08-13) |
+|---|---|---|
+| CDOT staging | https://test.dtdapps.codot.gov/tdm-calc/ | **Live**, serving the IIS package |
+| CDOT production | https://dtdapps.codot.gov/tdm-calc/ | Not yet deployed (404); the host is up |
+| Interim staging | https://tdm.highstreet.work/ | Live but **being retired** — a High Street Cloudflare Worker that carried the app during development |
 
 ## Repository layout
 
@@ -17,10 +24,24 @@ with no subdirectory to descend into.
 |---|---|
 | `src/`, `index.html` | The calculator: a React + Vite + TypeScript single-page app (ArcGIS Maps SDK for the interactive map). |
 | `e2e/` | Playwright end-to-end suite (desktop engines + phone viewports). |
-| `scripts/` | Build-time Node scripts: catalog sync and third-party licence generation. |
+| `scripts/` | Build-time Node scripts: catalog sync, third-party licence generation, and `package-iis.mjs` (builds the release zip CDOT hosts). |
+| `deploy/` | Host-specific deploy assets: `iis/web.config` + `iis/README.txt` (both ship inside the release package) and the redirect stub left at the retired Bitbucket Pages URL. |
 | `strategy-catalog/` | TDM strategy **content**: one YAML per strategy + `build.py` that validates and compiles them to `compiled/strategies.json` (the app's data). Closed-form math lives in each YAML's `compute:` block (see [`strategy-catalog/COMPUTE_DSL.md`](strategy-catalog/COMPUTE_DSL.md)). |
 | `methods/` | The Python **calculation engine** (`strategy_calculations.py`, `strategy_compute.py`) that the TypeScript port is validated against, plus the golden-fixture generators. |
-| `docs/` | Deployment, methodology, and status docs — including [`docs/app-architecture.md`](docs/app-architecture.md), the app's design decisions and known issues. |
+| `docs/` | Written docs, listed below. |
+
+Docs, in the order a new maintainer should read them:
+
+| Doc | What it covers |
+|---|---|
+| [`docs/deployment.md`](docs/deployment.md) | **How a release happens.** The IIS handoff package, the release checklist, the CDOT environments, and the interim hosts being retired. |
+| [`docs/app-architecture.md`](docs/app-architecture.md) | How the app is put together: the file map, the architecture decisions worth keeping, and known issues. |
+| [`docs/typical_workflows.md`](docs/typical_workflows.md) | Three end-to-end walkthroughs naming every UI element — doubles as a manual test script. |
+| [`docs/requirements_status.md`](docs/requirements_status.md) | Status of each requirement in CDOT's requirements document. |
+| [`docs/agol_item_metadata.md`](docs/agol_item_metadata.md) | The AGOL items the app reads and the metadata they carry. |
+| [`e2e/README.md`](e2e/README.md) | The Playwright suite: engines covered, what each spec pins, how to run it. |
+| [`strategy-catalog/README.md`](strategy-catalog/README.md) | Authoring a strategy: YAML fields, the build step, conventions. |
+| [`strategy-catalog/COMPUTE_DSL.md`](strategy-catalog/COMPUTE_DSL.md) | The `compute:` expression language shared by the Python engine and the app. |
 
 > **The data pipeline lives in a separate private repository.** The travel-model
 > inputs, the generated artifacts (`data/`, `outputs/`) and the offline scripts
@@ -44,9 +65,10 @@ the private data repo.
 
 ```bash
 npm install
-npm run dev        # dev server at http://localhost:5180
-npm run build      # production build
-npm run build:cf   # production build for Cloudflare / root-served hosts
+npm run dev          # dev server at http://localhost:5180
+npm run package:iis  # release zip for CDOT's IIS hosting  ← how the app ships
+npm run build        # build for a fixed subpath (/cdot_tdm_calculator/)
+npm run build:cf     # build for Cloudflare / any root-served host
 ```
 
 Testing:
@@ -106,17 +128,39 @@ Adding a field to `TAZ_FIELDS` therefore requires a republish before the app can
 read it — the publish script fails loudly if the assembled table can't satisfy
 the contract.
 
-## Deployment
+## Releasing to CDOT
 
-Production is a **Cloudflare Worker with Static Assets** (`tdm.highstreet.work`)
-— not Cloudflare Pages; the dashboard's "Connect to Git" defaults static sites to
-a Worker. The app is a static
-build with no server-side or data dependency, so it can be built and deployed
-straight from this repo (the Worker's Git integration builds on push to `main`
-with root directory `/`, or a
-manual `npm run build:cf` + upload). The long-term target is an on-prem IIS host
-(static file copy). See [`docs/deployment.md`](docs/deployment.md) for the full
-hosting matrix and IIS handoff.
+The app is hosted on **CDOT's IIS servers** — staging at
+`test.dtdapps.codot.gov/tdm-calc/`, production at `dtdapps.codot.gov/tdm-calc/`.
+A release is a zip we build here and hand to CDOT; they unzip it over the
+existing directory. There is no CI/CD path into their environment, and the app
+needs nothing from the server but static file serving — no .NET, no URL Rewrite
+module, no database.
+
+**Commit your work, then run one command:**
+
+```bash
+npm run package:iis
+# -> ../handoff/cdot-tdm-calculator_<sha>_<date>_iis.zip   (~11 MB)
+```
+
+That runs the full pipeline (catalog sync → licence notices → typecheck → build),
+adds `web.config` and a CDOT-facing `README.txt` stamped with the real commit,
+zips it and verifies the archive. It **warns if the working tree is dirty**,
+because a package that can't name its commit can't be traced later. Don't
+hand-assemble the zip — the flags that make it host-portable (`--base=./` for
+relative asset URLs, so the same zip works at a site root or any virtual
+directory) live in the script.
+
+Then: smoke-test the artifact over HTTP from a subdirectory, send the zip with its
+SHA, verify staging, verify production. The full checklist, the trailing-slash
+gotcha, and the outbound Esri hosts clients must be able to reach are in
+[`docs/deployment.md`](docs/deployment.md) — the doc to read before your first
+release.
+
+The interim **Cloudflare Worker** at `tdm.highstreet.work` (built from `main` on
+push, `npm run build:cf`) is being retired in favour of CDOT staging; it is
+documented in §4 of the deployment doc until then.
 
 ## License
 

@@ -9,7 +9,13 @@
   <!-- Bitbucket Pages is a static host and can't issue a real HTTP 302, so this
        stub redirects client-side after a short delay (so visitors see the
        notice). The JS path preserves the hash route (e.g. #/strategies); the
-       <meta refresh> is the no-JS fallback. -->
+       <meta refresh> is the no-JS fallback.
+
+       TODO (docs/deployment.md §3): the target below, tdm.highstreet.work, is
+       itself being retired in favour of CDOT's IIS hosting. Repoint all four
+       occurrences at https://dtdapps.codot.gov/tdm-calc/ once production is
+       confirmed live — or drop the Bitbucket deployment entirely — so this
+       doesn't become a redirect to nowhere. -->
   <meta http-equiv="refresh" content="4; url=https://tdm.highstreet.work/" />
   <script>
     var TARGET = "https://tdm.highstreet.work/" + (location.hash || "");

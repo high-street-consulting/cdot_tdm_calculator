@@ -1,9 +1,16 @@
-// Data sources page. Documents the inputs to the offline pipeline that
-// produces the AGOL feature layer the SPA reads at runtime. Sourced from:
-//   scripts/prepare_taz.py             (TAZ + loaded network + transit metrics)
-//   scripts/fetch_background_data.py   (ACS + NOAA)
-//   scripts/fetch_cdot_layers.py       (highways, PACE, urban areas, transit)
-//   scripts/publish_enriched_taz.py    (the AGOL publish step)
+// Data sources page (#/data). Documents the inputs to the offline pipeline that
+// produces the AGOL feature layer the SPA reads at runtime — provenance for
+// anyone who has to defend where a baseline number came from.
+//
+// The pipeline it describes lives in the PRIVATE data repository, not here; the
+// `scripts/…` paths in the page copy are that repo's, and predate the repo split:
+//   prepare_taz.py            (TAZ + loaded network + transit metrics)
+//   fetch_background_data.py  (ACS + NOAA)
+//   fetch_cdot_layers.py      (highways, PACE, urban areas, transit)
+//   publish_enriched_taz.py   (the AGOL publish step)
+//
+// So this page is static copy, hand-kept in step with that pipeline — it is not
+// generated from it. If the pipeline changes, this page has to be edited.
 
 
 const TAZ_ITEM_ID =

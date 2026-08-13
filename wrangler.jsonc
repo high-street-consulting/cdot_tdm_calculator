@@ -1,9 +1,13 @@
 {
-  // Cloudflare Workers Static Assets config for the CDOT TDM Calculator SPA.
-  // Deployed by the connected Git build: `npm run build:cf` produces ./dist,
-  // then `npx wrangler deploy` uploads it as an assets-only Worker (no server
-  // code). The CF build's root directory is /app, so paths here are relative
-  // to /app.
+  // Cloudflare Workers Static Assets config for the interim staging deploy at
+  // tdm.highstreet.work. Deployed by the connected Git build: `npm run build:cf`
+  // produces ./dist, then `npx wrangler deploy` uploads it as an assets-only
+  // Worker (no server code). The build's root directory is the repo root, so the
+  // paths here are relative to it.
+  //
+  // NOT the app's long-term host — production is CDOT IIS, packaged by
+  // `npm run package:iis` and unrelated to this file. This Worker is being
+  // retired; see docs/deployment.md §4.
   "name": "cdot-tdm-calculator-app",
   "compatibility_date": "2025-01-01",
   "assets": {

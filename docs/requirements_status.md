@@ -5,7 +5,9 @@ document (March 2026, Task Order #12). That document is a client deliverable and
 lives in the private data repository, not here; the requirement IDs below
 (`DI-05`, `UI-06`, …) are the reference points.
 
-- **Assessed:** 2026-06-30, against `main` (deployed at `high-street.bitbucket.io/cdot_tdm_calculator/`).
+- **Assessed:** 2026-06-30, against `main`. (The deploy target has since moved to
+  CDOT's IIS servers — `dtdapps.codot.gov/tdm-calc/` — via the release package in
+  [`deployment.md`](deployment.md); the hosting row in §7 reflects that.)
 - **Legend:** ✅ Implemented · 🟡 Partial / adapted · ⬜ Not yet built · 🔵 External / process task (not app code).
 
 ## Headline
@@ -103,7 +105,7 @@ The project is **well past the Sprint-1 proof of concept**; it is a working Reac
 | AGOL hosted feature layers | ✅ | Enriched TAZ feature layer + vector tile layer for display. |
 | GTFS → hosted service | 🟡 | Transit service attributes baked into the enriched TAZ layer rather than a standalone GTFS-derived service. |
 | Pre-computed lookup tables | ✅ | The enriched per-TAZ table is the precomputed input. |
-| Hosting (AWS/S3 via CDOT OIT) | ⬜ | Interim hosting on a High Street Cloudflare Worker; **production provisioning with CDOT OIT is pending.** Our AWS architecture recommendation was withdrawn 2026-08-08 — it existed mainly to give the server-side PDF renderer a compute footprint, and that renderer is gone. The app is a pure static build, so it drops onto S3, IIS or any static host without further design. |
+| Hosting (AWS/S3 via CDOT OIT) | 🟡 | **Resolved as CDOT-hosted IIS, not AWS.** Staging `test.dtdapps.codot.gov/tdm-calc/` is **live and serving the package**; production `dtdapps.codot.gov/tdm-calc/` is **not yet deployed** (as of 2026-08-13), which is the one thing left on this row. Releases are a static zip built by `npm run package:iis` and handed to CDOT (see `docs/deployment.md`). The interim High Street Cloudflare Worker is being retired once production serves. Our AWS architecture recommendation was withdrawn 2026-08-08 — it existed mainly to give the server-side PDF renderer a compute footprint, and that renderer is gone. |
 
 ## 8. Sprint 1: Lo-Fi Proof of Concept
 

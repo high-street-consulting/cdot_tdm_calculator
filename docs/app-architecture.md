@@ -7,6 +7,27 @@ selected Traffic Analysis Zones (TAZs) in Colorado.
 Vite + React 18 + TypeScript + Esri ArcGIS Maps SDK for JavaScript v5,
 consuming a hosted feature layer + vector tile layer on `cdot.maps.arcgis.com`.
 
+Hosted on **CDOT's IIS servers** as a static file copy, released by
+`npm run package:iis`: staging `test.dtdapps.codot.gov/tdm-calc/` is live,
+production `dtdapps.codot.gov/tdm-calc/` is not yet deployed. See
+[`deployment.md`](deployment.md).
+
+**Taking this over?** Four things carry most of the load:
+
+1. **The app is fully static and has no backend.** No server code, no database,
+   no auth. Everything it needs at runtime it fetches from public Esri/AGOL
+   services in the user's browser. That is why hosting is a file copy — and why
+   the failure mode to know is a client network blocking Esri (§ deployment doc).
+2. **Strategy *content* is not in the app.** It lives as one YAML per strategy in
+   `strategy-catalog/`, compiled to JSON and synced into `src/`. Editing a
+   description, an input, or a closed-form formula is a YAML change plus
+   `python build.py` — no TypeScript.
+3. **Strategy *math* is pinned to a Python engine** in `methods/` by committed
+   golden fixtures. If you change a formula, expect a test to fail; that is the
+   design (see §1).
+4. **Every source file has a header comment** saying what it is and why. The
+   project layout below is the index into them.
+
 ---
 
 ## Quick start
@@ -20,10 +41,14 @@ npm run dev               # dev server on http://localhost:5180
 | Script           | Purpose                                                    |
 | ---------------- | ---------------------------------------------------------- |
 | `npm run dev`    | Vite dev server with HMR (port **5180**, not 5173).        |
+| `npm run package:iis` | **The release command.** Builds the zip CDOT hosts on IIS → `../handoff/`. See [`deployment.md`](deployment.md). |
 | `npm run build`  | `tsc -b --noEmit` then `vite build` → `dist/`.             |
+| `npm run build:cf` | Root-base build for the interim Cloudflare staging host. |
 | `npm run preview`| Serve `dist/` locally to sanity-check the prod bundle.     |
-| `npm test`       | Vitest, runs the strategy golden-value suite.              |
+| `npm test`       | Vitest: golden-value, DSL, combination-engine and catalog suites. |
+| `npm run test:e2e` | Playwright, all engines (see [`../e2e/README.md`](../e2e/README.md)). |
 | `npm run typecheck` | TypeScript check only.                                  |
+| `npm run sync:catalog` | Copy the compiled strategy catalog into `src/` (runs automatically before dev/build/test). |
 
 Port 5180 was chosen to avoid clashing with two other Vite dev servers the
 maintainer was running on 5173/5174. If you change it, update both
@@ -36,52 +61,78 @@ test scripts.
 
 | Surface              | Status      | Notes                                                       |
 | -------------------- | ----------- | ----------------------------------------------------------- |
-| Area picker (map)    | ✅ Working  | Click TAZ, Shift/⌘-click for multi, polygon-draw, clear, search (CO-only). |
-| Strategy shop        | ✅ Working  | 11 strategies grouped into 6 categories, search + sidebar filter, category glyphs. |
-| Strategy detail      | ✅ Working  | Live impact preview, sliders/numbers/selects, Project-context panel with before/after values from selected TAZs. |
-| Cart / Results       | ✅ Working  | Combined %VMT, per-strategy + per-category rollup, CAPCOA subsector caps, GHG estimate. |
+| Area picker (map)    | ✅ Working  | Click TAZ, Shift/⌘-click for multi, polygon-draw, clear, search (CO-only), optional reference layers + derived legend. |
+| Strategy shop        | ✅ Working  | 26 strategies across 7 category buckets, search + category/tag sidebar filter, category glyphs. |
+| Strategy detail      | ✅ Working  | Live impact preview, sliders/numbers/selects, Project-context panel with before/after values from selected TAZs, methodology accordion. |
+| Cart / Results       | ✅ Working  | Combined %VMT, per-strategy + per-category rollup, CAPCOA combination + subsector caps + supersessions, GHG estimate. |
 | Banner ("just added")| ✅ Working  | Auto-dismisses after 7 s, "View results" CTA.               |
-| Header → home (with confirm) | ✅ Working | `confirm()` if there's unsaved work, browser `beforeunload` guard too. |
-| PDF / CSV export     | ⛔ Stubbed  | Buttons present but disabled.                               |
-| Accessibility audit  | ⛔ Pending  | Requirements call for a WCAG 2.1 AA review pre-release.     |
+| Header → home (with confirm) | ✅ Working | `ConfirmModal` (native `<dialog>`, not `window.confirm`) if there's unsaved work, plus a browser `beforeunload` guard. |
+| PDF export           | ✅ Working  | `ReportView` (`#/report`) + the browser's print engine; vector text, not a rasterized screenshot. Project-area map composited onto a 2D canvas by `data/reportMap.ts`. |
+| CSV export           | ✅ Working  | `data/exportCsv.ts` — project summary + per-strategy rows with configured inputs. |
+| Small-screen advisory| ✅ Working  | `SmallScreenNotice` on phone widths; the app works, but it was built for desktop. |
+| Accessibility audit  | ⛔ Pending  | Requirements call for a WCAG 2.1 AA review + VPAT pre-release. |
 
-The 11 strategies that are implemented end-to-end:
+**26 strategies are live**, and 4 more sit in the catalog marked `planned` (they
+are filtered out of the UI by `catalog.ts`, which keeps only
+`status: "implemented"`). Counts are derived from the catalog, not hardcoded, so
+this table is the only place they can go stale:
 
+```bash
+node -e "const c=require('./src/strategies/catalog.json');
+  const s=c.strategies; console.log(s.length, 'total');
+  console.log(s.filter(x=>x.status==='implemented').length, 'live')"
 ```
-density_change                bike_mode_share_booster   shared_micromobility
-separated_bike_lanes          transit_service_expansion transit_oriented_development
-vanpool                       tmo_coverage              commute_program
-telework                      lane_mile_addition
-```
 
-These are the Sprint-1 set explicitly requested by the user. The Python source
-(`methods/strategy_calculations.py`) defines 19 total; the remaining 8 (fare
-subsidy, parking pricing/cashout/unbundled, affordable housing, park & ride,
-mobility hub, traffic calming) are *not* exposed here — adding them is a
-matter of porting and adding entries to `src/strategies/{strategies,registry}.ts`.
+Which strategies exist, and their content, is owned by `strategy-catalog/` — one
+YAML per strategy. Adding one is a content task plus (only if its math is not
+expressible as a `compute:` block) a calc function. See the three calculation
+paths in §1 below.
 
 ---
 
 ## Architecture decisions worth keeping
 
-### 1. Strategy port lives in pure TS, validated against Python
+### 1. Three calculation paths, one dispatcher, every path pinned to Python
 
-`src/strategies/` has zero React or ArcGIS dependencies. Each function takes
-a single `TazInputs` row plus typed `args` and returns a canonical
-`StrategyResult`. The same shapes the Python uses, just iterated per-TAZ
-from the JS side. `compute.ts` aggregates across the selected TAZs and
-applies CAPCOA subsector caps.
+`src/strategies/` has zero React or ArcGIS dependencies — it is plain TypeScript
+over a `TazInputs` row, returning a canonical `StrategyResult`, so it runs and
+tests in a bare Node environment. **`compute.ts` is the entry point** (`computeResults`)
+and dispatches each basket entry down one of three paths. Knowing which path a
+strategy is on tells you where to edit it:
 
-`__fixtures__/golden.json` is generated by `scripts/generate_golden_fixtures.py`
-— 30 strategy/parameter combinations × 12 representative TAZs = **360 golden
-rows**. The Vitest suite in `strategies.test.ts` re-runs every TS strategy
-against the same inputs and asserts numeric equality within 1e-6 / 0.5 mi/day
-tolerance. Regenerate the fixture when the Python formulas change:
+| Path | Math lives in | TS runner | Pinned by |
+|---|---|---|---|
+| **Closed-form** (most strategies) | the `compute:` block in `strategy-catalog/strategies/<id>.yaml` | `computeDsl.ts` — an evaluator, not a port | `computeDsl.test.ts` vs `compute_golden.json` |
+| **Complex per-TAZ** (select switches the formula, select→constant lookups, dynamic TAZ columns) | a hand-written function in `strategies.ts`, twin of `methods/strategy_calculations.py` | `strategies.ts` | `strategies.test.ts` vs `golden.json` |
+| **Cross-TAZ / aggregate** (the denominator spans the whole selection) | `parkAndRide.ts`, `aggregates.ts` (lane-mile addition) | dispatched via `aggregates.ts` | `parkAndRide.test.ts` vs `pnr_golden.json`, `laneMiles.test.ts` |
 
-```bash
-cd ..                                 # repo root
-.venv/bin/python scripts/generate_golden_fixtures.py
-```
+**Prefer the first path.** A `compute:` block is evaluated by two evaluators kept
+behaviourally identical (`methods/strategy_compute.py` and `computeDsl.ts`), so
+the math exists once and is never hand-translated. Only reach for a TS port when
+the DSL genuinely can't express it — and then a golden fixture is mandatory,
+because you now have two copies of the same formula.
+
+On top of the per-strategy results, `compute.ts` applies the CAPCOA 2021
+combination rules via `combineEngine.ts`: multiplicative dampening within a
+purpose pool, place-type cap tiers, subsector caps, and hard supersessions (a
+comprehensive commute program supersedes the individual commute measures). The
+spec is `tdm_strategy_combination_spec.md`; the tests are
+`combineEngine.test.ts` (arithmetic) and `compute.{combination,supersession}.test.ts`
+(wiring).
+
+#### Regenerating golden fixtures
+
+| Fixture | Generator | Needs the private data repo? |
+|---|---|---|
+| `compute_golden.json` | `methods/generate_compute_golden.py` | Yes — real TAZ rows |
+| `pnr_golden.json` | `methods/generate_pnr_golden.py` | Yes |
+| `golden.json` | `generate_golden_fixtures.py`, **which lives in the private data repo** | Yes |
+
+All three are committed, so the app builds and its tests pass on a bare checkout
+of this repo — you only need the data repo to *re-baseline* them. Tests that must
+stay runnable without it (`laneMiles.test.ts`,
+`micromobilityFleetMix.test.ts`) assert behaviour independent of the TAZ dataset
+instead; follow that pattern for new invariants.
 
 ### 2. Mode share: ACS where present, area-type defaults otherwise
 
@@ -90,6 +141,8 @@ via `util.ts` → `imputedModeShare(taz)`: ACS B08301 columns when the
 record is populated, `MODE_SHARE_BY_AREA_TYPE` (constants.ts) when the
 Census record is suppressed (small / low-population block groups). Every
 TAZ produces a computed result — no UI gating, no "requires ACS" badges.
+(Python's stricter `source="acs"` mode labels those TAZs `no_acs_coverage`
+rather than substituting; the app does not use that mode.)
 
 Rationale: ACS-suppressed TAZs are typically small, rural, and contribute
 little to aggregate VMT. The area-type approximation is acceptable
@@ -174,68 +227,106 @@ VITE_TAZ_LAYER_URL=...                # used by data/queryTaz.ts
 VITE_VTL_ITEM_ID=...                  # used by components/MapView.tsx
 ```
 
-The enriched layer is produced by `publish_enriched_taz.py` (private data repo) (repo
-root), which runs `prepare_taz()`, writes the joined table to GeoJSON, and
-publishes it to AGOL. Use GeoJSON specifically (not the SDK's shapefile path)
-because shapefile field names are capped at 10 characters — the
-long descriptive columns (`length_weighted_auto_op_cost_pk`,
-`acs_drove_alone_share`, etc.) would otherwise be mangled.
+The enriched layer is produced by `publish_enriched_taz.py` **in the private data
+repository** — not here. It runs `prepare_taz()`, writes the joined table to
+GeoJSON, and publishes it to AGOL. GeoJSON specifically (not the SDK's shapefile
+path) because shapefile field names are capped at 10 characters, which would
+mangle the long descriptive columns (`length_weighted_auto_op_cost_pk`,
+`acs_drove_alone_share`, …).
 
-To republish after the source CSV/script changes:
+That script reads the `TAZ_FIELDS` array out of `src/data/queryTaz.ts` and
+publishes exactly those attributes, so **the hosted layer cannot drift from what
+the app queries**. Point it at a checkout of this repo with
+`export TDM_APP_DIR=/path/to/cdot-tdm-calculator`. Consequence for app work:
+adding a field to `TAZ_FIELDS` needs a republish from the data repo before the
+app can read it.
 
-```bash
-cd ..
-uv run python `publish_enriched_taz.py` (private data repo)
-```
-
-The script will create new items each time (idempotent on title); delete
-the old ones in AGOL first or edit the title constant.
+Republishing creates new items each time (idempotent on title); delete the old
+ones in AGOL first or edit the title constant. Nothing about the layer changes
+when the app's own hosting moves.
 
 ---
 
 ## Project layout
 
+Every file below carries a header comment explaining what it is and why it is
+that way — read the header before the code. This map is the index.
+
 ```
-app/
-├── index.html                  Favicons + #root mount.
-├── package.json                Scripts + dependency pins.
-├── vite.config.ts              Plugin react, vitest test config.
-├── tsconfig.json               TS strict mode + bundler resolution.
-├── public/                     Favicons (codot.gov), cdot_logo.png.
-└── src/
-    ├── main.tsx                ReactDOM root.
-    ├── App.tsx                 Top-level shell, view router, dirty-state guards.
-    ├── components/
-    │   ├── MapView.tsx         ArcGIS MapView + selection + Search + Sketch.
-    │   ├── ShopBody.tsx        Strategy picker + sidebar + AddedBanner.
-    │   ├── DetailView.tsx      Hero + impact preview + Project-context grid + Configure.
-    │   ├── CartView.tsx        Results: per-strategy contributions, GHG, exports.
-    │   ├── CategoryIcon.tsx    SVG glyphs per strategy category.
-    │   └── Footer.tsx          App-wide footer (rendered inside scrolling views).
-    ├── data/
-    │   └── queryTaz.ts         Pulls full per-TAZ attributes from the layer.
-    ├── strategies/
-    │   ├── strategies.ts       11 strategy functions ported from Python.
-    │   ├── compute.ts          Aggregation + CAPCOA subsector caps.
-    │   ├── context.ts          Per-strategy "Project context" rows.
-    │   ├── registry.ts         UI metadata (inputs, defaults, methodology copy).
-    │   ├── constants.ts        Elasticities, behavioral defaults, etc.
-    │   ├── types.ts            TazInputs, StrategyResult, TripPurpose.
-    │   ├── util.ts             buildResult, acsModeShare, fmt* helpers.
-    │   ├── strategies.test.ts  Golden-value tests against Python.
-    │   └── __fixtures__/
-    │       └── golden.json     360 golden rows (regen via Python script).
-    └── styles/                 colors_and_type.css, brand.css, app.css, shop.css.
+index.html                Favicons + #root mount.
+package.json              Scripts + dependency pins.
+vite.config.ts            React plugin + Vitest config. Holds no `base`: that is
+                          passed per host on the build command line.
+playwright.config.ts      E2E engines/projects; starts the dev server itself.
+wrangler.jsonc            Interim Cloudflare staging only; not used for IIS.
+tsconfig.json             TS strict mode + bundler resolution.
+public/                   Served verbatim: favicons, cdot_logo.png, category
+                          icons, overview video + captions, user guide PDF,
+                          THIRD-PARTY-LICENSES.txt (generated).
+deploy/iis/               web.config + README.txt that ship inside the release zip.
+scripts/                  package-iis.mjs (the release), sync-catalog.mjs,
+                          generate-third-party-licenses.mjs.
+src/
+├── main.tsx              ReactDOM root; stylesheet order; build stamp.
+├── App.tsx               Shell: HashRouter routes, all cross-route state,
+│                         persistent map mount, dirty-state guards.
+├── components/
+│   ├── MapView.tsx       `MapCanvas`: ArcGIS view, TAZ selection, Search, Sketch.
+│   ├── MapLoading.tsx    Branded map loading overlay (dependency-free).
+│   ├── ReferenceLayers.tsx  Optional context-layer picker for the map.
+│   ├── ReferenceLegend.tsx  Legend derived from each layer's own renderer.
+│   ├── ShopBody.tsx      Strategy picker: category/tag sidebar + grid.
+│   ├── DetailView.tsx    Configure a strategy: inputs, live impact, context,
+│   │                     methodology accordion.
+│   ├── CartView.tsx      Results: contributions, caps, GHG, export buttons.
+│   ├── ReportView.tsx    Printable PDF report (#/report) + window.print().
+│   ├── MethodologyView.tsx  Methodology page, rendered from the TS constants.
+│   ├── DataSourcesView.tsx  Data-provenance page.
+│   ├── HelpModal.tsx     Help modal: overview video, transcript, user guide.
+│   ├── ConfirmModal.tsx  Native <dialog> confirm, replaces window.confirm.
+│   ├── SmallScreenNotice.tsx  Phone-width advisory.
+│   ├── CategoryIcon.tsx  Category glyphs, masked from public/icons/.
+│   ├── Markdown.tsx      Dependency-free renderer for catalog prose.
+│   └── Footer.tsx        App-wide footer.
+├── config/
+│   ├── mapStyle.json     Basemap, initial view, symbology — edit here to restyle.
+│   └── mapStyle.ts       Typed loader for the above.
+├── data/
+│   ├── agol.ts           The AGOL item ids / layer URLs, env-overridable.
+│   ├── queryTaz.ts       Fetches TAZ attributes. `TAZ_FIELDS` is the contract
+│   │                     the private publish script reads.
+│   ├── referenceLayers.ts  Which optional context layers exist, and probing.
+│   ├── reportMap.ts      Static project-area map for the report (2D canvas).
+│   └── exportCsv.ts      CSV export.
+├── hooks/
+│   └── useIsNarrowViewport.ts  Shared matchMedia subscription.
+├── strategies/           Pure TS, no React/ArcGIS. See §1 for the three paths.
+│   ├── compute.ts        computeResults: the dispatcher + aggregation.
+│   ├── computeDsl.ts     Evaluator for the YAML `compute:` DSL.
+│   ├── strategies.ts     Hand-ported complex per-TAZ functions.
+│   ├── parkAndRide.ts    Cross-TAZ Park-and-Ride port.
+│   ├── aggregates.ts     Cross-TAZ dispatch + lane-mile addition.
+│   ├── combineEngine.ts  CAPCOA combination, cap tiers, place types.
+│   ├── catalog.ts        Adapts the compiled catalog onto StrategyMeta.
+│   ├── catalog.json      Synced from strategy-catalog/ (generated).
+│   ├── registry.ts       Shared UI types + derived CATEGORIES/STRATEGIES.
+│   ├── context.ts        "Project context" fact rows per strategy.
+│   ├── defaults.ts       TAZ-derived input defaults.
+│   ├── constants.ts      Elasticities + behavioural defaults (canonical copy).
+│   ├── ghg.ts            GHG factor + cars-off-road conversion.
+│   ├── types.ts          TazInputs, StrategyResult, TripPurpose.
+│   ├── util.ts           VMT bases, imputed inputs, buildResult, formatters.
+│   ├── *.test.ts         Golden + invariant suites (see §1).
+│   └── __fixtures__/     Committed golden fixtures.
+└── styles/               colors_and_type.css (Calcite tokens) → brand.css →
+                          app.css → shop.css/report.css → mobile.css → print.css.
+                          Import order in main.tsx is load-bearing.
 ```
 
 ---
 
 ## Known issues / follow-ups
 
-- **PDF + CSV export buttons are stubbed.** Wire up either client-side
-  (jsPDF + html-to-canvas for PDF, plain blob for CSV) or move report
-  generation server-side. The cart already has `AggregatedResults` ready to
-  serialise.
 - **`geoid` BigInt warning.** The TAZ layer's `geoid` column is a 12-digit
   block-group FIPS published as a numeric (max ≈ 1e12, well within
   `Number.MAX_SAFE_INTEGER ≈ 9e15`). Esri's SDK emits an informational
@@ -245,11 +336,11 @@ app/
   logs this even though the WebMap subsequently loads fine. The
   `MapCanvas` effect's poll-and-retry loop recovers without user action.
   Source unclear; doesn't block functionality.
-- **Web map auth scope for production deploy.** Both items are currently
-  shared `public`. Decide before launch whether to keep them public, move
-  to an unauthenticated CDOT-hosted layer, or gate on SSO. The calculator
-  has no other auth surface — switching scopes is just a publish-script
-  argument.
+- **AGOL sharing scope.** Both items are shared `public`, which is what lets the
+  app read them with no sign-in. They must stay public for the IIS deployment to
+  work; if CDOT ever wants them private, the calculator would need an auth
+  surface it does not currently have. Switching scopes is a publish-script
+  argument, but it is not a no-op for the app.
 - **Stale compiled `.js` shadowing `.tsx`.** Earlier builds with
   `tsc -b` (without `--noEmit`) wrote sibling `.js` files into `src/`
   that vite then served instead of the live `.tsx` source. The build
@@ -264,9 +355,16 @@ app/
 ## Useful one-liners
 
 ```bash
-# Find which scripts/utils I'd reach for most often
-npm run typecheck                                     # fastest pre-commit check
-npm test -- --reporter=verbose                        # see each golden row pass
-.venv/bin/python ../scripts/generate_golden_fixtures.py  # regen fixtures
-.venv/bin/python ../`publish_enriched_taz.py` (private data repo)   # republish AGOL data
+npm run typecheck            # fastest pre-commit check
+npm test                     # unit + golden suites (fast, no network)
+npm run test:e2e -- smoke    # is the harness healthy? needs network for AGOL
+npm run package:iis          # build the release zip for CDOT  (see deployment.md)
+cd strategy-catalog && python build.py   # recompile after editing a strategy YAML
+
+# Which strategies are live, from the catalog rather than from memory
+node -e "const s=require('./src/strategies/catalog.json').strategies;
+  console.log(s.filter(x=>x.status==='implemented').map(x=>x.id).join('\n'))"
 ```
+
+Regenerating `golden.json` and republishing the AGOL layer both need the private
+data repository; those commands live there, not here.

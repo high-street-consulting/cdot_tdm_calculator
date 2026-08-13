@@ -1,3 +1,24 @@
+// Shared helpers for the strategy layer, in three groups:
+//
+//   • VMT bases      — baseVmt() resolves which slice of a TAZ's daily VMT a
+//                      strategy acts on (all trips, or one trip purpose),
+//                      honouring per-TAZ observed purpose splits and the
+//                      user's project-context overrides. Mirrors Python's
+//                      _base_vmt.
+//   • Imputed inputs — imputedModeShare(), imputedParking(), getAvo(): per-TAZ
+//                      values where the enriched layer has them (ACS B08301 for
+//                      mode share), area-type lookups from constants.ts where it
+//                      does not. Each reports which basis it used via `source`,
+//                      which the project-context panel surfaces to the user.
+//   • Result + format— buildResult() stamps the canonical StrategyResult shape
+//                      every calc path returns (per-TAZ fn, YAML compute block,
+//                      aggregate fn), so compute.ts can aggregate them
+//                      uniformly; fmt* mirror the Python formatters so golden
+//                      fixtures compare like for like.
+//
+// Pure functions only — no React, no ArcGIS, no I/O — which is what lets the
+// whole strategies/ directory be tested in a plain Node environment.
+
 import {
   BEHAVIORAL_DEFAULTS,
   MODE_SHARE_BY_AREA_TYPE,

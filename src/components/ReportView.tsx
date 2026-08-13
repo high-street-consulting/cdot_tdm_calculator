@@ -214,6 +214,16 @@ export function ReportView({
   if (basket.length === 0) return null;
 
   const generated = new Date();
+  // Footer provenance: the host that served this build, not a hardcoded URL.
+  // The app has moved hosts more than once (Bitbucket Pages -> Cloudflare -> CDOT
+  // IIS at dtdapps.codot.gov/tdm-calc), and a stale URL in an archived PDF is
+  // worse than none. Reading it from location means an exported report always
+  // names the server it actually came from. Trailing slash trimmed; "/index.html"
+  // dropped so a direct file request reads the same as a directory request.
+  const servedFrom = (
+    window.location.host +
+    window.location.pathname.replace(/index\.html$/, "")
+  ).replace(/\/$/, "");
   const totalPct = results.total_pct_vmt_reduction * 100;
   const dailyReduced = results.total_daily_vmt_reduction;
   const annualReduced = dailyReduced * 365;
@@ -660,8 +670,7 @@ export function ReportView({
             support planning and grant applications.
           </span>
           <span>
-            Generated {generated.toLocaleDateString()} ·
-            high-street.bitbucket.io/cdot_tdm_calculator
+            Generated {generated.toLocaleDateString()} · {servedFrom}
           </span>
         </footer>
       </article>

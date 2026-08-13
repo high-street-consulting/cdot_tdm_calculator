@@ -1,5 +1,13 @@
+// Entry point. Mounts <App> on #root and does three things worth knowing about:
+// the stylesheet import ORDER below is load-bearing, the build stamp is attached
+// to window here, and StrictMode is deliberately off (see the note at the
+// bottom). Nothing else belongs in this file — app-wide state lives in App.tsx.
+
 import ReactDOM from "react-dom/client";
 
+// Cascade order, outermost layer first: Calcite design tokens -> CDOT brand
+// overrides -> app chrome -> view-specific layouts. Same-specificity rules are
+// resolved by this order, so moving an import changes the rendering.
 import "./styles/colors_and_type.css";
 import "./styles/brand.css";
 import "./styles/app.css";

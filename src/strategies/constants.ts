@@ -1,10 +1,16 @@
-// Constants ported from scripts/strategy_calculations.py.
+// Elasticities, behavioural defaults and area-type lookup tables, ported from
+// methods/strategy_calculations.py. Values here are the canonical TS copy: the
+// in-app Methodology page renders them directly (components/MethodologyView.tsx),
+// so a number changed here changes what the app tells users it used. Change the
+// Python and the YAML catalog in the same pass, then re-run the golden fixtures.
 //
-// Where the Python falls back to area-type mode share defaults when ACS is
-// missing, the calculator deliberately diverges: strategies that depend on
-// mode share return a `no_acs_coverage` result for TAZs without ACS coverage
-// instead of silently substituting MODE_SHARE_BY_AREA_TYPE. See
-// docs (memory: feedback-acs-required).
+// ACS coverage: MODE_SHARE_BY_AREA_TYPE is a genuine fallback, not a placeholder.
+// util.ts::imputedModeShare mirrors Python's add_imputed_mode_shares with
+// source="auto" — per-TAZ ACS B08301 shares where the record is populated, this
+// table where it is suppressed — so every TAZ computes a result and no strategy
+// is gated on ACS coverage. (Python's stricter source="acs" mode labels those
+// TAZs "no_acs_coverage" instead; the app does not use that mode. An earlier note
+// here described that strict behaviour as the app's, which was never the case.)
 
 export const BEHAVIORAL_DEFAULTS = {
   avo: 1.2,                         // NHTS 2017 national avg

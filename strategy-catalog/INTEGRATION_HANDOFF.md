@@ -1,5 +1,14 @@
 # Handoff: integrate the strategy catalog into the calculator app
 
+> **⚠️ Historical — this work has shipped.** Kept only as a record of the
+> integration's reasoning. Where it says "today, `registry.ts` hardcodes
+> `CATEGORIES` and `STRATEGIES`", that is no longer true: the adapter described
+> below exists as `src/strategies/catalog.ts`, tag filtering and sorting are live
+> in `ShopBody.tsx`, and `catalog.test.ts` guards content/code drift. For how the
+> catalog works **now**, read [`README.md`](README.md) and
+> [`COMPUTE_DSL.md`](COMPUTE_DSL.md); for the app side, `docs/app-architecture.md`
+> §1. Safe to delete.
+
 This describes how to wire the new strategy catalog (`strategy-catalog/`) into the
 working SPA, replacing the hardcoded strategy metadata with the compiled
 JSON, surfacing the new content fields (extended description, images, methodology

@@ -1,6 +1,13 @@
-// Methodology page. Content sourced from:
-//   scripts/strategy_calculations.py (formulas, elasticities, citations)
-//   scripts/prepare_taz.py            (aggregation + area-type classification)
+// Methodology page (#/methodology) — the app's own account of how it calculates,
+// which is what users cite when defending a number in a grant application or a
+// PD 1601 submittal. Treat its numbers as published: they are imported from
+// strategies/{constants,registry}.ts rather than retyped, so the page cannot
+// claim an elasticity the engine does not use. Keep it that way.
+//
+// Prose content is sourced from:
+//   methods/strategy_calculations.py  (formulas, elasticities, citations)
+//   prepare_taz.py, in the private data repo (aggregation + area-type
+//     classification) — the in-page `scripts/…` paths predate the repo split
 //   src/strategies/{constants,registry}.ts (the canonical TS values)
 
 import { useEffect } from "react";

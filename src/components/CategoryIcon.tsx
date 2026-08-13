@@ -5,7 +5,8 @@
 // exactly as the old inline glyphs did. Referencing the public files (rather
 // than inlining their paths) keeps the SVGs the single source of truth: edit a
 // file in public/icons/ and the app picks it up. The BASE_URL prefix makes the
-// path correct under the deployed base (/cdot_tdm_calculator/).
+// path correct under whatever base the build was made with — "./" for the CDOT
+// IIS package, "/" for root-served hosts.
 
 import type { StrategyCategoryId } from "../strategies/registry";
 
