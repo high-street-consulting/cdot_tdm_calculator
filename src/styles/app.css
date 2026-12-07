@@ -881,7 +881,7 @@ button.info-i, a.info-i { padding: 4px; width: 24px; height: 24px; border: 0; }
 .chip .v { font-weight: 600; font-variant-numeric: tabular-nums; color: #141414; }
 .chip.active { border-color: var(--cdot-dark-blue); background: var(--cdot-dark-blue-05); }
 
-.sr-only { position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); }
+.sr-only { position:absolute; width:1px; height:1px; margin:-1px; padding:0; border:0; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap; }
 
 /* Switches */
 .switch { position: relative; display: inline-block; width: 32px; height: 18px; }

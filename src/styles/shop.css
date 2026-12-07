@@ -289,7 +289,11 @@
   background: #fff; border: 1px solid #8C8C8C; border-radius: 2px;
   padding: 8px 12px; margin-bottom: 18px; max-width: 520px;
 }
-.shop-search input { flex: 1; border: 0; outline: 0; font-family: inherit; font-size: 15px; color: #141414; background: transparent; }
+.shop-search input { flex: 1; min-width: 0; border: 0; outline: 0; font-family: inherit; font-size: 15px; color: #141414; background: transparent; -webkit-appearance: none; appearance: none; }
+/* type="search" (gives the field the searchbox role) — the app draws its own
+   clear button, so drop the engine's. */
+.shop-search input::-webkit-search-cancel-button,
+.shop-search input::-webkit-search-decoration { -webkit-appearance: none; display: none; }
 /* The input drops its own outline (it sits borderless inside the box), so the
    BOX shows keyboard focus. Without this the search field had no visible focus
    indicator at all (2.4.7). */
@@ -1537,13 +1541,24 @@
 /* Tag filter chips. Used in the left-panel tag facets (alphabetized within
    each facet group). */
 .tag-chip {
+  position: relative; /* containing block for the visually-hidden checkbox */
   display: inline-flex; align-items: center; gap: 5px;
   padding: 4px 9px; border: 1px solid #D4D4D4; border-radius: 999px;
   background: #fff; color: #4A4A4A; font-family: inherit; font-size: 12px; cursor: pointer;
   text-transform: capitalize; transition: border-color .12s, background .12s, color .12s;
 }
 .tag-chip:hover { border-color: var(--cdot-dark-blue); }
-.tag-chip:focus-visible { outline: 2px solid var(--cdot-dark-blue); outline-offset: 1px; }
+/* Each chip is a <label> around a native checkbox. The checkbox is visually
+   hidden (not display:none, so it stays focusable and in the a11y tree) and
+   the chip draws its focus ring. */
+.tag-chip-input {
+  position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0;
+  overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
+}
+.tag-chip:has(.tag-chip-input:focus-visible) {
+  outline: 2px solid var(--cdot-dark-blue); outline-offset: 2px;
+  box-shadow: 0 0 0 2px #fff;
+}
 .tag-chip.on {
   background: var(--cdot-dark-blue); border-color: var(--cdot-dark-blue); color: #fff; font-weight: 600;
 }
