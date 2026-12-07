@@ -299,6 +299,12 @@ html[data-brand="highstreet"] .hdr-nav a.active { color: var(--brand-secondary);
 .map-tool.active {
   background: var(--cdot-dark-blue); color: #fff; border-color: var(--cdot-dark-blue);
 }
+/* Hovering the ACTIVE tool must stay dark: the generic :hover rule above is
+   more specific than .active and painted a near-white background under the
+   white "Drawing..." label (~1.1:1, 1.4.3, audit #4). */
+.map-tool.active:hover:not(:disabled) {
+  background: var(--cdot-dark-blue-hover); color: #fff; border-color: var(--cdot-dark-blue-hover);
+}
 .map-tool-hint {
   font-size: 12px; color: #4A4A4A;
   background: rgba(255,255,255,.95); border: 1px solid #D4D4D4;
@@ -890,12 +896,21 @@ button.info-i, a.info-i { padding: 4px; width: 24px; height: 24px; border: 0; }
 
 /* ───── Accessibility ─────
    Global keyboard focus ring. Visible only for keyboard navigation
-   (`:focus-visible`), so mouse users don't see it on click. Two-tone
-   ring (offset + outline) renders against both light and dark surfaces. */
+   (`:focus-visible`), so mouse users don't see it on click.
+   Two-tone: a dark outline with a white band filling the 2px offset gap
+   (box-shadow spread), so the ring keeps >= 3:1 against light AND dark
+   surfaces. A dark outline alone vanished on the dark Results hero
+   (1.4.11 / 2.4.7, audit #8). Component rules that restyle the outline keep
+   the white band unless they also set box-shadow. */
 :focus-visible {
   outline: 2px solid var(--cdot-dark-blue);
   outline-offset: 2px;
   border-radius: 2px;
+  box-shadow: 0 0 0 2px #fff;
+}
+/* On dark surfaces the outline itself goes white. */
+.cart-hero :focus-visible {
+  outline-color: #fff;
 }
 /* Inputs that already paint their own focus border don't need the offset */
 input:focus-visible,

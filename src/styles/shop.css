@@ -290,6 +290,14 @@
   padding: 8px 12px; margin-bottom: 18px; max-width: 520px;
 }
 .shop-search input { flex: 1; border: 0; outline: 0; font-family: inherit; font-size: 15px; color: #141414; background: transparent; }
+/* The input drops its own outline (it sits borderless inside the box), so the
+   BOX shows keyboard focus. Without this the search field had no visible focus
+   indicator at all (2.4.7). */
+.shop-search:focus-within {
+  border-color: var(--cdot-dark-blue);
+  outline: 2px solid var(--cdot-dark-blue);
+  outline-offset: 2px;
+}
 .shop-search .ic { color: #6B6B6B; display: inline-flex; }
 .shop-search-clr {
   width: 24px; height: 24px;
@@ -928,7 +936,7 @@
   border-radius: 999px; padding: 1px 8px; line-height: 1.6;
 }
 /* Subtle, unobtrusive edit affordance: a small muted pencil icon tucked into
-   the row's top-right. Quiet by default (low-contrast grey), it brightens to
+   the row's top-right. Quiet by default (mid grey, still >= 3:1), it brightens to
    the brand blue on row hover / focus so it's discoverable without shouting. */
 .shop-detail .ctx-card .ctx-item-ov { position: relative; }
 /* Reserve room at the label line so text/chip never runs under the icon. */
@@ -938,7 +946,9 @@
   display: inline-flex; align-items: center; justify-content: center;
   width: 24px; height: 24px; padding: 0;
   background: none; border: none; border-radius: 4px;
-  color: #B4B7BC; cursor: pointer;
+  /* #6B6B6B: >= 4.9:1 on white / tinted card backgrounds. The old #B4B7BC
+     (~2:1) failed 1.4.11 Non-text Contrast (audit #3). */
+  color: #6B6B6B; cursor: pointer;
   transition: color .12s ease, background-color .12s ease, opacity .12s ease;
 }
 .shop-detail .ctx-card .ctx-ov-trigger svg { display: block; }
@@ -1295,7 +1305,9 @@
   display: inline-flex; align-items: center; justify-content: center;
   width: 24px; height: 24px; padding: 0; flex-shrink: 0;
   background: none; border: none; border-radius: 4px;
-  color: #B4B7BC; cursor: pointer;
+  /* #6B6B6B: >= 4.9:1 on white / tinted card backgrounds. The old #B4B7BC
+     (~2:1) failed 1.4.11 Non-text Contrast (audit #3). */
+  color: #6B6B6B; cursor: pointer;
   transition: color .12s ease, background-color .12s ease;
 }
 .area-panel .baseline-card .baseline-ov-trigger svg { display: block; }

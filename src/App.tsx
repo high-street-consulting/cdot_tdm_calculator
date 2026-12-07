@@ -1332,7 +1332,7 @@ function BaselineVmtCard({
               <path
                 d="M11.5 1.8a1.4 1.4 0 0 1 2 2L5 12.3l-2.7.7.7-2.7 8.5-8.5Z"
                 stroke="currentColor"
-                strokeWidth="1.3"
+                strokeWidth="1.6"
                 strokeLinejoin="round"
               />
             </svg>
