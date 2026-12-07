@@ -464,26 +464,15 @@ function ProductCard({
   onOpen: () => void;
 }) {
   const cat = CATEGORIES.find((c) => c.id === s.category);
-  // Keyboard accessibility: the card is the primary control for opening a
-  // strategy, so it must be focusable and operable with Enter/Space (not just
-  // a mouse click). role="button" + tabIndex + onKeyDown gives it native-button
-  // semantics without breaking the card's flex layout.
-  const ariaLabel = `${s.displayName}, ${cat?.name ?? ""}${
-    inBasket ? ", in your package" : ""
-  }. Open to configure and add to package.`;
+  const descId = `card-desc-${s.id}`;
+  // The strategy NAME is the card's control: a real <button> whose accessible
+  // name is its visible text (2.5.3 Label in Name). Its ::after stretches over
+  // the whole card, so clicking anywhere on the card still opens it. The old
+  // role="button" card carried an aria-label that replaced all the visible
+  // text (name, description, tags).
   return (
     <div
       className={`product-card ${inBasket ? "in-basket" : ""} ${s.isInduced ? "warn" : ""}`}
-      role="button"
-      tabIndex={0}
-      aria-label={ariaLabel}
-      onClick={onOpen}
-      onKeyDown={(e) => {
-        if (e.key === "Enter" || e.key === " " || e.key === "Spacebar") {
-          e.preventDefault(); // Space would otherwise scroll the page
-          onOpen();
-        }
-      }}
     >
       <div className="band" style={{ background: cat?.cssColorVar }} />
       <div className="body">
@@ -506,11 +495,21 @@ function ProductCard({
           >
             <CategoryIcon cat={s.category} size={20} />
           </span>
-          <div className="name" style={{ flex: 1, minWidth: 0 }}>{s.displayName}</div>
+          <div className="name" style={{ flex: 1, minWidth: 0 }}>
+            <button
+              type="button"
+              className="card-open"
+              aria-describedby={descId}
+              onClick={onOpen}
+            >
+              {s.displayName}
+              {inBasket && <span className="sr-only">, in your package</span>}
+            </button>
+          </div>
           {inBasket && <span className="in-basket-dot">✓</span>}
         </div>
         <div className="desc-row">
-          <div className="desc">{s.description}</div>
+          <div className="desc" id={descId}>{s.description}</div>
         </div>
         {(s.tags ?? []).length > 0 && (
           <div className="card-tags">

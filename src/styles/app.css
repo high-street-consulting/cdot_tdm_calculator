@@ -601,6 +601,8 @@ html[data-brand="highstreet"] .hdr-nav a.active { color: var(--brand-secondary);
 .map-search-host .esri-search__dropdown calcite-button,
 .map-search-host .esri-search__submit-button { height: 28px; }
 
+
+
 /* No focus ring on the host: Calcite already draws one on whichever part has
    focus, and a second navy line around it read as a doubled border. */
 
@@ -611,11 +613,16 @@ html[data-brand="highstreet"] .hdr-nav a.active { color: var(--brand-secondary);
   flex: 1 1 auto; min-width: 0;
 }
 
-/* Source-selector caret. Flattened so it reads as part of the bar, with a
-   divider standing in for its own border. */
+/* Source-selector caret: HIDDEN. Its toggle had no aria-expanded and its
+   options weren't announced (4.1.2, audit #12/#13), and the markup is inside
+   Esri's widget where we can't fix it. The search is pinned to "All"
+   (activeSourceIndex: -1 in MapView), which already covers addresses and TAZ
+   IDs, so the menu only let users narrow to one source. display:none also
+   takes it out of the accessibility tree. The flattened styling below is kept
+   in case the menu is ever restored. */
 .map-search-host .esri-search__dropdown {
   flex: 0 0 auto;
-  display: flex; align-items: stretch;
+  display: none; align-items: stretch;
   border-right: 1px solid #DEDEDE;
   --calcite-button-background-color: transparent;
   --calcite-button-border-color: transparent;

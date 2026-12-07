@@ -739,6 +739,8 @@ function Layout() {
         <div className="map-overlay">
           <AreaPanel
             selectedCount={selectedTazIds.size}
+            selectedIds={selectedTazIds}
+            onRemoveZone={(id) => handleSelectionChange([id], "toggle")}
             baselineVmt={results.baseline_vmt}
             derivedBaseline={tazInputs.reduce(
               (acc, t) => acc + (Number.isFinite(t.daily_vmt) ? t.daily_vmt : 0),
@@ -1150,6 +1152,8 @@ function BasketBar(props: {
 // router Outlet), so it takes its data as props instead of useLayout().
 function AreaPanel({
   selectedCount,
+  selectedIds,
+  onRemoveZone,
   baselineVmt,
   derivedBaseline,
   override,
@@ -1159,6 +1163,8 @@ function AreaPanel({
   onSelectStrategies,
 }: {
   selectedCount: number;
+  selectedIds: Set<string>;
+  onRemoveZone: (id: string) => void;
   baselineVmt: number;
   derivedBaseline: number;
   override: number | null;
@@ -1191,7 +1197,8 @@ function AreaPanel({
             <b>Area:</b> Select the traffic analysis zone (TAZ) shapes
             coinciding with your project location: click a TAZ to select it,
             <b> Shift-click</b> to add or remove others, or use <b>Draw area</b>{" "}
-            to grab a whole region.
+            to grab a whole region. With a keyboard, type a TAZ ID in the map
+            search, or move the map and use <b>Select zones in view</b>.
           </li>
           <li>
             <b>Strategies:</b> Add TDM strategies to a package and adjust each
@@ -1203,6 +1210,10 @@ function AreaPanel({
           </li>
         </ol>
       </div>
+
+      {selectedCount > 0 && (
+        <SelectedZones ids={selectedIds} onRemove={onRemoveZone} />
+      )}
 
       {selectedCount > 0 && (
         <BaselineVmtCard
@@ -1251,6 +1262,70 @@ function AreaPanel({
   );
 }
 
+// ─── Selected zones list (area step) ─────────────────────────────────
+// A collapsed "N zones selected" disclosure listing each selected TAZ with a
+// Remove button. It completes the keyboard path for building a project area
+// (2.1.1, audit #16): zones are ADDED by keyboard through the map search (TAZ
+// ID) or "Select zones in view", and this is where one is REMOVED (otherwise
+// only possible with Shift-click or "Clear selection").
+function SelectedZones({
+  ids,
+  onRemove,
+}: {
+  ids: Set<string>;
+  onRemove: (id: string) => void;
+}) {
+  const sorted = useMemo(
+    () => [...ids].sort((a, b) => Number(a) - Number(b) || a.localeCompare(b)),
+    [ids],
+  );
+  const [status, setStatus] = useState("");
+  const listRef = useRef<HTMLUListElement>(null);
+  const summaryRef = useRef<HTMLElement>(null);
+  // After a removal the button that had focus is gone: move focus to the
+  // Remove button now at the same position (or the last one, or the summary).
+  const refocusIndex = useRef<number | null>(null);
+  useEffect(() => {
+    const i = refocusIndex.current;
+    if (i == null) return;
+    refocusIndex.current = null;
+    const buttons = listRef.current?.querySelectorAll("button");
+    const target = buttons && buttons.length ? buttons[Math.min(i, buttons.length - 1)] : null;
+    (target ?? summaryRef.current)?.focus();
+  }, [sorted]);
+
+  const n = sorted.length;
+  return (
+    <details className="zone-list">
+      <summary ref={summaryRef}>
+        {n} zone{n === 1 ? "" : "s"} selected
+      </summary>
+      <ul ref={listRef} role="list">
+        {sorted.map((id, i) => (
+          <li key={id}>
+            <span>TAZ {id}</span>
+            <button
+              type="button"
+              className="link-btn"
+              aria-label={`Remove TAZ ${id}`}
+              onClick={() => {
+                refocusIndex.current = i;
+                setStatus(`Removed TAZ ${id}. ${n - 1} zone${n - 1 === 1 ? "" : "s"} selected.`);
+                onRemove(id);
+              }}
+            >
+              Remove
+            </button>
+          </li>
+        ))}
+      </ul>
+      <div className="sr-only" role="status" aria-live="polite">
+        {status}
+      </div>
+    </details>
+  );
+}
+
 // ─── Project baseline VMT override card (area step) ──────────────────
 // A compact "Project baseline VMT" control in the area rail. Shows the current
 // baseline VMT (which already reflects any override) and a subtle pencil
@@ -1286,6 +1361,30 @@ function BaselineVmtCard({
   );
 
   const missingNarrative = isOverridden && note.trim().length === 0;
+  // A typed value that can't be used (≤ 0 or not a number). It's not stored,
+  // so say so instead of silently keeping the previous value (3.3.1).
+  const draftNum = Number(draft);
+  const draftInvalid = draft.trim() !== "" && (!Number.isFinite(draftNum) || draftNum <= 0);
+
+  // Focus follows the editor: into the field when the pencil opens it, back
+  // to the pencil when Cancel / Reset closes it, so keyboard focus isn't
+  // dropped onto <body> when the control that had it disappears.
+  const inputRef = useRef<HTMLInputElement>(null);
+  const triggerRef = useRef<HTMLButtonElement>(null);
+  const focusAfter = useRef<"input" | "trigger" | null>(null);
+  useEffect(() => {
+    if (focusAfter.current === "input" && open) inputRef.current?.focus();
+    if (focusAfter.current === "trigger" && !open) triggerRef.current?.focus();
+    focusAfter.current = null;
+  }, [open]);
+  const openEditor = () => {
+    focusAfter.current = "input";
+    setOpen(true);
+  };
+  const closeEditor = () => {
+    focusAfter.current = "trigger";
+    setOpen(false);
+  };
   const fmt = (n: number) =>
     Number.isFinite(n)
       ? Math.round(n).toLocaleString("en-US")
@@ -1303,7 +1402,7 @@ function BaselineVmtCard({
     setOverride(null);
     setNote("");
     setDraft(Number.isFinite(derivedBaseline) ? String(Math.round(derivedBaseline)) : "");
-    setOpen(false);
+    closeEditor();
   }
 
   return (
@@ -1315,9 +1414,10 @@ function BaselineVmtCard({
         </span>
         {!open && (
           <button
+            ref={triggerRef}
             type="button"
             className="baseline-ov-trigger"
-            onClick={() => setOpen(true)}
+            onClick={openEditor}
             aria-label="Override the project baseline VMT"
             title="Override baseline VMT"
           >
@@ -1359,18 +1459,29 @@ function BaselineVmtCard({
             Your project-specific baseline VMT
           </label>
           <div className="baseline-ov-field">
+            {/* The unit, the hint and any error are tied to the field so
+                they're read with it (3.3.2, audit #15). */}
             <input
+              ref={inputRef}
               id="baseline-ov-input"
               type="number"
               className="baseline-ov-input"
               value={draft}
               step={100}
               min={0}
+              aria-describedby={`baseline-ov-unit baseline-ov-hint${draftInvalid ? " baseline-ov-error" : ""}`}
+              aria-invalid={draftInvalid || undefined}
               onChange={(e) => commitDraft(e.target.value)}
             />
-            <span className="baseline-ov-unit">mi/day</span>
+            <span id="baseline-ov-unit" className="baseline-ov-unit">mi/day</span>
           </div>
-          <p className="baseline-ov-hint">
+          {draftInvalid && (
+            <p id="baseline-ov-error" className="baseline-ov-error" role="alert">
+              Enter a number greater than 0. The baseline still uses{" "}
+              {fmt(baselineVmt)} mi/day.
+            </p>
+          )}
+          <p id="baseline-ov-hint" className="baseline-ov-hint">
             Replaces the modeled baseline of {fmt(derivedBaseline)} mi/day. The
             value above updates as you type.
           </p>
@@ -1406,7 +1517,7 @@ function BaselineVmtCard({
               <button
                 type="button"
                 className="baseline-ov-cancel"
-                onClick={() => setOpen(false)}
+                onClick={closeEditor}
               >
                 Cancel
               </button>

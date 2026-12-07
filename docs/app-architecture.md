@@ -70,7 +70,7 @@ test scripts.
 | PDF export           | ✅ Working  | `ReportView` (`#/report`) + the browser's print engine; vector text, not a rasterized screenshot. Project-area map composited onto a 2D canvas by `data/reportMap.ts`. |
 | CSV export           | ✅ Working  | `data/exportCsv.ts` — project summary + per-strategy rows with configured inputs. |
 | Small-screen advisory| ✅ Working  | `SmallScreenNotice` on phone widths; the app works, but it was built for desktop. |
-| Accessibility audit  | ⛔ Pending  | Requirements call for a WCAG 2.1 AA review + VPAT pre-release. |
+| Accessibility audit  | 🟡 Remediated | Mobikasa WCAG 2.2 AA audit (2026-11-06) remediated on `accessibility-remediation`; basemap label contrast (#5–6) open; re-test + VPAT pending. |
 
 **26 strategies are live**, and 4 more sit in the catalog marked `planned` (they
 are filtered out of the UI by `catalog.ts`, which keeps only
@@ -346,9 +346,13 @@ src/
   that vite then served instead of the live `.tsx` source. The build
   script now uses `tsc -b --noEmit`. If you ever see HMR stop reflecting
   edits, check for and delete any `src/**/*.js`.
-- **No accessibility audit yet.** Sliders + map are the riskiest surfaces.
-  Calcite tokens give us a head-start; per UI-AC-04 in the requirements,
-  a third-party audit + VPAT is required pre-release.
+- **Accessibility.** Mobikasa's WCAG 2.2 AA audit (2026-11-06) is remediated;
+  re-test + VPAT are still required pre-release (AC-04). Patterns to keep:
+  short viewports (200%/400% zoom) switch to a document-scroll layout
+  (`mobile.css`, "Document-scroll mode"); the strategy outlet is `inert`
+  behind the map; info cues use `<InfoTip>` (hoverable, Esc-dismissable);
+  the Esri Search source menu is hidden and the search is pinned to "All".
+  The Esri basemap's own label contrast (#5–6) is the open item.
 
 ---
 

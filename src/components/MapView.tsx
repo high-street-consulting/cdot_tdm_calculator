@@ -116,6 +116,12 @@ export function MapCanvas({
   // confirmation that N zones were added).
   const [selectingInView, setSelectingInView] = useState(false);
   const [viewSelectStatus, setViewSelectStatus] = useState("");
+  // Write a message to the status region. Clearing first makes a repeat of
+  // the same text (e.g. two failed searches) announce again.
+  const announceRef = useRef((msg: string) => {
+    setViewSelectStatus("");
+    window.setTimeout(() => setViewSelectStatus(msg), 60);
+  });
   // Reference layers that actually loaded, and which of them are switched on.
   // Empty `refLayers` (nothing loaded, or probe not finished) hides the picker.
   const [refLayers, setRefLayers] = useState<ProbedReferenceLayer[]>([]);
@@ -323,6 +329,10 @@ export function MapCanvas({
           // Search address + TAZ-ID sources together so a single box handles
           // both (type a place → addresses; type a number → TAZ ids).
           searchAllEnabled: true,
+          // Always search every source. The widget's "Search in" source menu
+          // is hidden in CSS (its toggle lacked aria-expanded and its options
+          // weren't announced: audit #12/#13), so pin "All" explicitly.
+          activeSourceIndex: -1,
           allPlaceholder: "Search address, place, or TAZ ID…",
         });
 
@@ -394,7 +404,22 @@ export function MapCanvas({
           }
         };
         search.on("suggest-complete", (evt) => filterResults(evt?.results ?? []));
-        search.on("search-complete", (evt) => filterResults(evt?.results ?? []));
+        search.on("search-complete", (evt) => {
+          filterResults(evt?.results ?? []);
+          // The widget's own "No results" notice isn't a live region, so
+          // screen readers never heard it (4.1.3, audit #14). Announce it in
+          // our status region instead, counting what survived the CO filter.
+          const found = (evt?.results ?? []).reduce(
+            (n, r) => n + (((r as { results?: unknown[] }).results ?? []).length),
+            0,
+          );
+          if (found === 0) {
+            const term = (evt as { searchTerm?: string }).searchTerm?.trim();
+            announceRef.current(
+              term ? `No results found for "${term}".` : "No results found.",
+            );
+          }
+        });
 
         // When a TAZ-id result is chosen, add that zone to the selection (and
         // cache its geometry so the blue overlay draws without a round-trip).
@@ -657,6 +682,8 @@ export function MapCanvas({
           type="button"
           className={`map-tool ${drawing ? "active" : ""}`}
           onClick={() => setDrawing((d) => !d)}
+          aria-pressed={drawing}
+          aria-describedby="draw-area-note"
           title="Click vertices on the map, double-click to finish"
         >
           {drawing
@@ -693,6 +720,13 @@ export function MapCanvas({
         <div className="map-tool-hint">
           Click a TAZ · Shift-click to add or remove · or Select zones in view
         </div>
+        {/* Drawing needs a pointer; say so, and name the keyboard routes to the
+            same result (2.1.1, audit #16). */}
+        <span id="draw-area-note" className="sr-only">
+          Drawing needs a mouse, pen or touch. With a keyboard, type a TAZ ID in
+          the map search, or use Select zones in view; remove zones from the
+          Selected zones list.
+        </span>
       </div>
       {/* Legend for whatever reference layers are on. Derived from each layer's own
           renderer and narrowed to the classes present in view; renders nothing when

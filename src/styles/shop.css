@@ -337,7 +337,14 @@
   position: relative; overflow: hidden;
 }
 .product-card:hover { border-color: var(--cdot-dark-blue); box-shadow: 0 4px 12px rgba(0,25,112,.08); transform: translateY(-1px); }
-.product-card:focus-visible { outline: 2px solid var(--cdot-dark-blue); outline-offset: 2px; border-color: var(--cdot-dark-blue); }
+/* The name button is the card's control; the card draws its focus ring. */
+.product-card:has(.card-open:focus-visible) { outline: 2px solid var(--cdot-dark-blue); outline-offset: 2px; border-color: var(--cdot-dark-blue); box-shadow: 0 0 0 2px #fff; }
+.product-card .card-open {
+  all: unset; cursor: pointer; overflow-wrap: anywhere;
+}
+.product-card .card-open:focus-visible { outline: none; box-shadow: none; }
+/* Stretched hit area: the whole card opens the strategy. */
+.product-card .card-open::after { content: ""; position: absolute; inset: 0; }
 .product-card.in-basket { border-color: var(--cdot-green); background: #F6FBF5; }
 /* Induced strategies: keep card neutral (orange text only via .metric.warn) */
 
@@ -1614,4 +1621,30 @@
 .product-card .card-tag {
   font-size: 10px; color: #6B6B6B; background: #F2F2F2;
   padding: 2px 7px; border-radius: 999px; text-transform: capitalize; white-space: nowrap;
+}
+
+/* ── Selected zones disclosure (area step) ─────────────────────────────
+   Collapsed by default: one quiet line in the panel. Expanded, it lists each
+   TAZ with a Remove button (the keyboard way to drop a single zone). */
+.area-panel .zone-list { font-size: 14px; color: #141414; }
+.area-panel .zone-list > summary {
+  cursor: pointer; font-weight: 600; color: var(--cdot-dark-blue);
+  padding: 4px 0; width: fit-content;
+}
+.area-panel .zone-list > ul {
+  list-style: none; margin: 8px 0 0; padding: 0;
+  max-height: 220px; overflow-y: auto;
+  border: 1px solid #EBEBEB; border-radius: 2px;
+}
+.area-panel .zone-list li {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  padding: 6px 10px; border-bottom: 1px solid #F2F2F2;
+}
+.area-panel .zone-list li:last-child { border-bottom: 0; }
+.area-panel .zone-list .link-btn { font-size: 13px; }
+
+/* Baseline override: message for a value that can't be used. #A4262C is
+   >= 6:1 on the editor's tinted background. */
+.area-panel .baseline-card .baseline-ov-error {
+  margin: 6px 0 0; font-size: 12px; color: #A4262C; font-weight: 600;
 }
