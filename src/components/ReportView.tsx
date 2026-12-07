@@ -651,7 +651,7 @@ export function ReportView({
                       <div className="report-formula">{meta.formula}</div>
                     )}
                     {meta.methodologyDetail ? (
-                      <Markdown className="report-method-detail">
+                      <Markdown className="report-method-detail" headingLevel={5}>
                         {meta.methodologyDetail}
                       </Markdown>
                     ) : (

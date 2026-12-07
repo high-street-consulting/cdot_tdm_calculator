@@ -44,6 +44,7 @@ export function DataSourcesView() {
       <section className="doc-section">
         <h2>The enriched TAZ layer</h2>
         <table className="doc-table">
+          <caption className="sr-only">Enriched TAZ layer: hosting and service details</caption>
           <tbody>
             <tr>
               <th scope="row">Hosted on</th>

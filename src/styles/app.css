@@ -489,6 +489,11 @@ html[data-brand="highstreet"] .hdr-nav a.active { color: var(--brand-secondary);
 .doc-table tbody td:first-child code,
 .doc-table tbody th { color: var(--cdot-dark-blue); }
 .doc-table td code { background: transparent; border: 0; padding: 0; }
+/* Row headers that read as ordinary first-column text (cap-tier table). */
+.doc-table tbody th.row-label {
+  font-size: 14px; text-transform: none; letter-spacing: 0;
+  font-weight: 400; color: #141414; background: none;
+}
 
 .doc-code {
   background: #F2F4F9; border: 1px solid #DEE2EE;

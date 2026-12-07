@@ -394,7 +394,14 @@ export function DetailView({
               </div>
               <div className="band-top">
                 {meta.uid && <div className="sku">{meta.uid}</div>}
-                {cat?.name && <div className="cat-name">{cat.name}</div>}
+                {/* An eyebrow label, not a section heading: it precedes the
+                    page h1, so it stays text, with its role spelled out. */}
+                {cat?.name && (
+                  <p className="cat-name">
+                    <span className="sr-only">Category: </span>
+                    {cat.name}
+                  </p>
+                )}
               </div>
               {subsectorCap != null && (
                 <div className="cap-pill">
@@ -417,7 +424,7 @@ export function DetailView({
                   found it duplicated the opening of `extendedDescription`. Falls
                   back to it only when no long-form narrative is authored. */}
               {meta.extendedDescription ? (
-                <Markdown className="md-prose dhero-about">
+                <Markdown className="md-prose dhero-about" headingLevel={2}>
                   {meta.extendedDescription}
                 </Markdown>
               ) : (
@@ -456,7 +463,9 @@ export function DetailView({
 
               {areaTypes.length > 0 && (
                 <div className="applic-context">
-                  <span className="overline">Recommended context</span>
+                  {/* Section titles inside "Applicability" (h2) are h3s
+                      styled as overlines (1.3.1, audit #25). */}
+                  <h3 className="overline">Recommended context</h3>
                   {areaTypes.map((at) => (
                     <span key={at} className="context-chip">
                       {areaTypeLabel(at)}
@@ -484,8 +493,8 @@ export function DetailView({
 
               {meta.guidance && (
                 <div className="applic-guidance">
-                  <div className="overline">When to use this strategy</div>
-                  <Markdown className="md-prose applic-guidance-body">
+                  <h3 className="overline">When to use this strategy</h3>
+                  <Markdown className="md-prose applic-guidance-body" headingLevel={4}>
                     {meta.guidance}
                   </Markdown>
                 </div>
@@ -657,7 +666,9 @@ export function DetailView({
                 </div>
               </div>
               {meta.methodologyDetail && (
-                <Markdown className="md-prose">{meta.methodologyDetail}</Markdown>
+                <Markdown className="md-prose" headingLevel={3}>
+                  {meta.methodologyDetail}
+                </Markdown>
               )}
               <div className="formula-box">{meta.formula}</div>
             </div>

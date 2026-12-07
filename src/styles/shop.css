@@ -456,6 +456,8 @@
 .shop-detail .overline {
   font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: #6B6B6B;
 }
+/* Overlines that are real headings (h3) keep the overline look. */
+.shop-detail h3.overline { margin: 0; line-height: inherit; }
 
 /* Bordered "↗ label" resource link button (opens in a new tab). */
 .shop-detail .resource-link {
@@ -519,7 +521,7 @@
 }
 .shop-detail .dhero .band-panel > * { position: relative; z-index: 1; }
 .shop-detail .dhero .band-panel .sku { font-family: var(--calcite-font-family-code); font-size: 12px; opacity: .9; letter-spacing: .04em; }
-.shop-detail .dhero .band-panel .cat-name { font-size: 12px; text-transform: uppercase; letter-spacing: .08em; font-weight: 700; margin-top: 8px; opacity: 1; }
+.shop-detail .dhero .band-panel .cat-name { font-size: 12px; text-transform: uppercase; letter-spacing: .08em; font-weight: 700; margin-top: 8px; margin-bottom: 0; opacity: 1; }
 .shop-detail .dhero .band-panel .cap-pill {
   align-self: flex-start; display: inline-flex; align-items: center; gap: 6px;
   padding: 4px 6px 4px 10px; border-radius: 999px;
@@ -1474,6 +1476,17 @@
 .md h1, .md h2, .md h3, .md h4, .md h5, .md h6 {
   margin: 14px 0 6px; font-weight: 600; color: #141414; line-height: 1.3;
 }
+/* Bold-only catalog lines ("**Sources**") rendered as headings: keep the
+   size of the surrounding prose, so they read as before. */
+.md .md-subhead { font-size: 1em; font-weight: 700; margin: 12px 0 4px; }
+/* "> **Title.** body" catalog callouts. The title is a heading for the
+   outline but runs into its paragraph visually, as the bold lead-in did. */
+.md .md-callout {
+  margin: 12px 0; padding: 8px 12px;
+  border-left: 3px solid var(--cdot-orange-press); background: #FFF8F1;
+}
+.md .md-callout-title { display: inline; margin: 0; font-size: 1em; font-weight: 700; color: #141414; }
+.md .md-callout-title + p { display: inline; margin: 0; }
 .md-prose { font-size: 15px; color: #4A4A4A; }
 .md-help { font-size: 13px; color: #4A4A4A; }
 
