@@ -766,11 +766,11 @@ html[data-brand="highstreet"] .btn-outline { color: var(--brand-secondary); bord
 .info-i { width: 16px; height: 16px; border-radius: 50%; background: #EBEBEB; color: #6B6B6B; display: inline-flex; align-items: center; justify-content: center; font-size: 11px; font-family: Georgia, serif; font-style: italic; font-weight: 700; cursor: help; flex-shrink: 0; position: relative; }
 .info-i:hover { background: var(--cdot-dark-blue); color: #fff; }
 button.info-i, a.info-i { padding: 4px; width: 24px; height: 24px; border: 0; }
-/* Custom hover/focus tooltip: the native `title` attribute is unreliable
-   (often doesn't render). Text is supplied via the `data-tip` attribute. */
-.info-i[data-tip]:not([data-tip=""]):hover::after,
-.info-i[data-tip]:not([data-tip=""]):focus-visible::after {
-  content: attr(data-tip);
+/* Tooltip bubble rendered by <InfoTip> (src/components/InfoTip.tsx), which
+   handles hover persistence, Esc dismissal and touch (WCAG 1.4.13). The
+   wrapper is the positioning context; the bubble is hidden via [hidden]. */
+.info-tip { position: relative; display: inline-flex; vertical-align: middle; }
+.info-tip-bubble {
   position: absolute;
   top: calc(100% + 6px);
   left: 0;
@@ -787,14 +787,20 @@ button.info-i, a.info-i { padding: 4px; width: 24px; height: 24px; border: 0; }
   padding: 8px 10px;
   border-radius: 6px;
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.22);
-  pointer-events: none;
+  text-transform: none;
+  cursor: auto;
 }
+/* Invisible bridge over the 6px gap, so the pointer can travel from the
+   trigger onto the bubble without "leaving" (1.4.13 hoverable). */
+.info-tip-bubble::before {
+  content: ""; position: absolute; left: 0; right: 0; top: -6px; height: 6px;
+}
+.info-tip--end .info-tip-bubble { left: auto; right: 0; }
 /* Capped-strategy info icon (results page): recolor to match the CAPPED tag
    (orange) instead of the default blue, icon + hover + tooltip bubble. */
 .info-i.capped-info { background: #FFF1E8; color: var(--cdot-orange-press); }
 .info-i.capped-info:hover { background: var(--cdot-orange); color: #fff; }
-.info-i.capped-info[data-tip]:not([data-tip=""]):hover::after,
-.info-i.capped-info[data-tip]:not([data-tip=""]):focus-visible::after {
+.info-tip:has(.capped-info) .info-tip-bubble {
   background: var(--cdot-orange-press);
 }
 

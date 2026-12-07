@@ -666,7 +666,8 @@
   outline: 2px solid var(--cdot-dark-blue); outline-offset: -1px; border-color: var(--cdot-dark-blue);
 }
 .shop-detail .input-item .prov-note-input::placeholder { color: #6B6B6B; }
-.shop-detail .input-item .prov-note label .info-i { vertical-align: middle; }
+.shop-detail .input-item .prov-note-head { display: flex; align-items: center; gap: 4px; margin-bottom: 4px; }
+.shop-detail .input-item .prov-note-head label { margin-bottom: 0; }
 .shop-detail .input-item .prov-note-hint {
   margin-top: 4px; font-size: 11px; color: #6B6B6B; line-height: 1.4;
 }
@@ -1193,8 +1194,7 @@
 .cart-breakdown .cat-adjustment-row .info-i { font-style: normal; vertical-align: middle; }
 /* Right-anchor the tooltip in the narrow results sidebar so it extends leftward
    (into the page) instead of overflowing the viewport's right edge. */
-.cart-breakdown .cat-adjustment-row .info-i[data-tip]:hover::after,
-.cart-breakdown .cat-adjustment-row .info-i[data-tip]:focus-visible::after { left: auto; right: 0; }
+.cart-breakdown .cat-adjustment-row .info-tip-bubble { left: auto; right: 0; }
 .cart-breakdown .capnote { font-size: 12px; color: var(--cdot-orange-press); margin-top: 6px; padding-left: 20px; }
 
 /* Co-benefits rows: simple two-column flex (label left, value right).

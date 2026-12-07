@@ -35,6 +35,7 @@ import { isDefaultValue } from "../strategies/defaults";
 import type { TazInputs } from "../strategies/types";
 import { CategoryIcon } from "./CategoryIcon";
 import { Markdown } from "./Markdown";
+import { InfoTip } from "./InfoTip";
 
 interface DetailViewProps {
   strategyId: StrategyKey;
@@ -398,21 +399,14 @@ export function DetailView({
               {subsectorCap != null && (
                 <div className="cap-pill">
                   {subsectorCap}% subsector cap
-                  {/* Info cue: the standard styled `.info-i` tooltip, fed via
-                      `data-tip`. The .band-panel is now overflow: visible (the
-                      bled-off imagery is clipped by the inner .band-clip
-                      instead), so this bubble is no longer cut off. aria-label
-                      carries the same copy for screen readers; the native
-                      `title` stays as a plain fallback. */}
-                  <button
-                    type="button"
-                    className="info-i cap-info"
-                    data-tip={capExplanation}
-                    title={capExplanation}
-                    aria-label={`What is a subsector cap? ${capExplanation}`}
-                  >
-                    i
-                  </button>
+                  {/* Info cue (InfoTip, WCAG 1.4.13). The .band-panel is
+                      overflow: visible (the bled-off imagery is clipped by the
+                      inner .band-clip instead), so the bubble isn't cut off. */}
+                  <InfoTip
+                    className="cap-info"
+                    tip={capExplanation}
+                    label="What is a subsector cap?"
+                  />
                 </div>
               )}
             </div>
@@ -658,15 +652,7 @@ export function DetailView({
                     ? `${subsectorCap}% combined for ${subsectorName}`
                     : "n/a"}
                   {subsectorCap != null && (
-                    <button
-                      type="button"
-                      className="info-i"
-                      data-tip={capExplanation}
-                      title={capExplanation}
-                      aria-label={`What is a subsector cap? ${capExplanation}`}
-                    >
-                      i
-                    </button>
+                    <InfoTip tip={capExplanation} label="What is a subsector cap?" />
                   )}
                 </div>
               </div>
@@ -1139,16 +1125,15 @@ function InputControl({
     // document any input, not only overridden ones. Captured into the basket
     // entry's inputNotes and surfaced in the PDF report + on the results page.
     <div className="prov-note">
-      <label htmlFor={noteId}>
-        Source / justification (optional){" "}
-        <span
-          className="info-i"
-          tabIndex={0}
-          role="img"
-          data-tip="Describe the source of your assumptions or steps used to choose this value. Included in the exported PDF report. Provides helpful context for grant application evaluations."
-          aria-label="Describe the source of your assumptions or steps used to choose this value. Included in the exported PDF report. Provides helpful context for grant application evaluations."
-        >i</span>
-      </label>
+      {/* The info trigger sits BESIDE the label, not inside it: interactive
+          content inside a <label> is invalid and muddles the field's name. */}
+      <div className="prov-note-head">
+        <label htmlFor={noteId}>Source / justification (optional)</label>
+        <InfoTip
+          tip="Describe the source of your assumptions or steps used to choose this value. Included in the exported PDF report. Provides helpful context for grant application evaluations."
+          label="About source / justification"
+        />
+      </div>
       <textarea
         id={noteId}
         className="prov-note-input"
@@ -1240,21 +1225,10 @@ function InputControl({
     <div className={`input-item${modified ? " is-modified" : ""}${disabled ? " is-disabled" : ""}`}>
       <div className="row">
         <span className="label-wrap">
-          <label htmlFor={inputId}>
-            {input.label}
-            {input.source ? (
-              <>
-                {" "}
-                <span
-                  className="info-i"
-                  tabIndex={0}
-                  role="img"
-                  data-tip={input.source}
-                  aria-label={`Source: ${input.source}`}
-                >i</span>
-              </>
-            ) : null}
-          </label>
+          <label htmlFor={inputId}>{input.label}</label>
+          {input.source ? (
+            <InfoTip tip={input.source} label={`Source for ${input.label}`} />
+          ) : null}
           {provenance}
         </span>
       </div>
