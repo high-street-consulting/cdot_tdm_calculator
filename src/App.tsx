@@ -28,6 +28,7 @@ import {
 } from "react";
 import {
   HashRouter,
+  Link,
   Navigate,
   NavLink,
   Outlet,
@@ -233,6 +234,25 @@ function Layout() {
       datasources: "Data sources",
     };
     document.title = `${VIEW_TITLES[view]} · CDOT TDM Calculator`;
+  }, [view]);
+
+  // On a short viewport (e.g. 200% / 400% browser zoom) the shell releases its
+  // one-screen lock and the document scrolls instead (see "Document-scroll
+  // mode" in mobile.css, WCAG 1.4.4 / 1.4.10). Each view then shares the
+  // window's scroll position, so start every view at the top. A no-op in the
+  // normal locked layout, where the window never scrolls.
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, [view, location.pathname]);
+
+  // While the map overlay is up, the strategy flow underneath stays mounted
+  // (state + scroll survive) but must not be reachable: `inert` removes it from
+  // the tab order AND the accessibility tree, so screen readers don't read the
+  // hidden strategy list and its headings (1.3.1, audit #11/#19). Set through
+  // the DOM because React 18 doesn't know the attribute.
+  const outletRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    outletRef.current?.toggleAttribute("inert", view === "area");
   }, [view]);
 
   const [selectedTazIds, setSelectedTazIds] = useState<Set<string>>(new Set());
@@ -707,8 +727,9 @@ function Layout() {
       >
         {/* Strategy flow content — ALWAYS mounted. The map overlay below layers
             on top of it, so toggling the map never unmounts the list/detail:
-            scroll position and working state survive. */}
-        <div className="route-outlet">
+            scroll position and working state survive. Made `inert` while the
+            map is open (effect above). */}
+        <div className="route-outlet" ref={outletRef}>
           <Outlet context={ctx} />
         </div>
 
@@ -779,6 +800,7 @@ function Header({
 }) {
   const isCalculator =
     view === "area" || view === "shop" || view === "detail" || view === "cart";
+  const location = useLocation();
   const [helpOpen, setHelpOpen] = useState(false);
   return (
     <header className="hdr">
@@ -796,29 +818,46 @@ function Header({
         </span>
       </button>
       <span className="hdr-sep" />
+      {/* A list of links (1.3.1 / 4.1.2, audit #9/#10). role="list" because
+          Safari/VoiceOver drops list semantics from a list-style:none list. */}
       <nav className="hdr-nav" aria-label="Main">
-        <button
-          type="button"
-          className={isCalculator ? "active" : ""}
-          aria-current={isCalculator ? "page" : undefined}
-          onClick={onCalculator}
-        >
-          Calculator
-        </button>
-        <NavLink
-          to="/methodology"
-          className={({ isActive }) => (isActive ? "active" : "")}
-          aria-current={view === "methodology" ? "page" : undefined}
-        >
-          Methodology
-        </NavLink>
-        <NavLink
-          to="/data"
-          className={({ isActive }) => (isActive ? "active" : "")}
-          aria-current={view === "datasources" ? "page" : undefined}
-        >
-          Data sources
-        </NavLink>
+        <ul role="list">
+          <li>
+            {/* "Calculator" is navigation, so it's a link. Its href is the
+                calculator page (the current route when already in the flow);
+                the click handler opens the map overlay, which has no URL of
+                its own, and returns from a doc page to "/". */}
+            <Link
+              to={isCalculator ? location.pathname : "/"}
+              className={isCalculator ? "active" : ""}
+              aria-current={isCalculator ? "page" : undefined}
+              onClick={(e) => {
+                e.preventDefault();
+                onCalculator();
+              }}
+            >
+              Calculator
+            </Link>
+          </li>
+          <li>
+            <NavLink
+              to="/methodology"
+              className={({ isActive }) => (isActive ? "active" : "")}
+              aria-current={view === "methodology" ? "page" : undefined}
+            >
+              Methodology
+            </NavLink>
+          </li>
+          <li>
+            <NavLink
+              to="/data"
+              className={({ isActive }) => (isActive ? "active" : "")}
+              aria-current={view === "datasources" ? "page" : undefined}
+            >
+              Data sources
+            </NavLink>
+          </li>
+        </ul>
       </nav>
       <div className="hdr-spacer" />
       <button
@@ -1129,9 +1168,12 @@ function AreaPanel({
   onSelectStrategies: () => void;
 }) {
   return (
-    // tabIndex={0} makes this vertically-scrollable panel reachable by keyboard
-    // (2.1.1) even in the initial state where its only control is disabled.
-    <div className="area-panel" tabIndex={0}>
+    // Not focusable itself: a focusable container makes TalkBack read the whole
+    // panel as one block (1.3.1, audit #18). Keyboard users can still scroll
+    // it where it scrolls (narrow viewports): the CTA below is always
+    // focusable (aria-disabled, not disabled), and arrow / Page keys on a
+    // focused button scroll its nearest scrolling ancestor.
+    <div className="area-panel">
       <div className="area-intro">
         <h1>Start with your project area</h1>
         <p className="lede">
@@ -1142,7 +1184,9 @@ function AreaPanel({
         </p>
 
         <h2 className="overline">How it works</h2>
-        <ol className="how-steps">
+        {/* role="list": Safari/VoiceOver drops list semantics from a
+            list-style:none list (audit #17). */}
+        <ol className="how-steps" role="list">
           <li>
             <b>Area:</b> Select the traffic analysis zone (TAZ) shapes
             coinciding with your project location: click a TAZ to select it,
@@ -1177,13 +1221,25 @@ function AreaPanel({
           it in the DOM to keep the desktop button-then-note reading order;
           mobile.css reorders the CTA below the note there. */}
       <div className="cta">
+        {/* aria-disabled rather than disabled: the button stays in the tab
+            order, so keyboard and screen-reader users can find it and hear why
+            it isn't available yet (and can scroll the panel from it). */}
         <button
+          type="button"
           className="btn-next"
-          disabled={selectedCount === 0}
-          onClick={onSelectStrategies}
+          aria-disabled={selectedCount === 0 ? "true" : undefined}
+          aria-describedby={selectedCount === 0 ? "btn-next-why" : undefined}
+          onClick={() => {
+            if (selectedCount > 0) onSelectStrategies();
+          }}
         >
           Select strategies →
         </button>
+        {selectedCount === 0 && (
+          <span id="btn-next-why" className="sr-only">
+            Select at least one zone first.
+          </span>
+        )}
       </div>
       <p className="source-note">
         The calculator pre-fills baseline VMT, mode share, and density for the

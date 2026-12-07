@@ -136,11 +136,16 @@ export function ShopBody({
       {/* When collapsible, data-collapsed hides every child except the heading
           (see mobile.css) — so the collapsed controls leave the a11y tree too,
           which is what aria-expanded on the toggle announces. */}
+      {/* The rail is a landmark labelled "Filter strategies", not a heading
+          outline: its titles used to be h2/h3s that came before the page's h1
+          (1.3.1, audit #19). "Categories" and "Tags" now label their control
+          groups instead (audit #21/#22). */}
       <aside
         className="shop-aside"
+        aria-label="Filter strategies"
         data-collapsed={railCollapsible && !railOpen ? "true" : undefined}
       >
-        <h2 className="aside-title">
+        <div className="aside-title">
           {railCollapsible ? (
             <button
               type="button"
@@ -159,8 +164,8 @@ export function ShopBody({
           ) : (
             "Filter strategies"
           )}
-        </h2>
-        <h3>Categories</h3>
+        </div>
+        <div className="aside-label" id="shop-cat-label">Categories</div>
         <div className="cat-nav">
           <button className={!catFilter ? "on" : ""} onClick={() => setCatFilter(null)}>
             <span
@@ -205,7 +210,7 @@ export function ShopBody({
           })}
         </div>
 
-        <h3>Tags</h3>
+        <div className="aside-label" id="shop-tags-label">Tags</div>
         <div className="tag-facets">
           {Object.entries(CATALOG.tag_catalog).map(([facet, tags]) => {
             const used = tags

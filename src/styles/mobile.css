@@ -400,3 +400,98 @@
   .doc-section { padding: 20px 12px; }
   .report-doc { padding: 18px 12px; }
 }
+
+/* ═════════════════════════════════════════════════════════════════════
+   Document-scroll mode — short viewports (≤ 560 CSS px tall)
+   ═════════════════════════════════════════════════════════════════════
+   The desktop shell is locked to one screen (100dvh, overflow:hidden, a 1fr
+   row for <main>) and each view scrolls inside its own pane. That breaks down
+   when the viewport is SHORT: at 200% browser zoom on a 1280×1024 screen the
+   viewport is ~640×445 CSS px, at 400% ~320×220, and the fixed header, basket
+   bar, banners and footer left <main> a sliver or nothing — header text
+   overlapped, nav items vanished, and the page couldn't scroll to the hidden
+   content (WCAG 1.4.4 Resize Text, 1.4.10 Reflow; audit #1/#2).
+
+   Here the lock is released: the shell grows to its content, every pane drops
+   its own scroll, and the DOCUMENT scrolls, so nothing is clipped and nothing
+   is pinned over the content. Width-only breakpoints above still apply on top
+   (stacking, wrapping). It keys on height alone so phones in portrait — tall
+   and narrow, with the tested app-like layout above — are unaffected; phones
+   in landscape get this mode, which suits them. App.tsx scrolls the window to
+   the top on each view change, since views now share the window's scroll. */
+@media screen and (max-height: 560px) {
+  .shop-app {
+    height: auto;
+    min-height: 100vh;
+    min-height: 100dvh;
+    overflow: visible;
+    grid-template-rows: auto auto auto 1fr auto;
+  }
+
+  /* Header: grows and wraps instead of clipping into a 56px row. */
+  .hdr { flex-wrap: wrap; padding-top: 6px; padding-bottom: 6px; row-gap: 4px; }
+  .hdr-nav { flex-wrap: wrap; }
+  .hdr-nav ul { flex-wrap: wrap; }
+
+  /* <main> and the route outlet size to their content. */
+  .shop-main-region { overflow: visible; }
+  .shop-main-region > .route-outlet { height: auto; overflow: visible; }
+
+  /* Every view's private scroll pane becomes plain flow. */
+  .shop-body,
+  .shop-aside,
+  .shop-main,
+  .shop-detail,
+  .cart-view,
+  .doc-view,
+  .report-view,
+  .area-panel {
+    height: auto;
+    max-height: none;
+    overflow: visible;
+  }
+  /* Rails that were sticky inside their pane would pin over the content now
+     that the window scrolls (2.4.11 Focus Not Obscured), so they flow too. */
+  .shop-detail .detail-rail,
+  .cart-side {
+    position: static;
+    max-height: none;
+    overflow: visible;
+  }
+
+  /* Area step: the overlay stops covering <main> and flows in the page. The
+     strategy outlet underneath is inert while the map is open (App.tsx), and
+     here it is also taken out of the layout so it doesn't stack below. */
+  .shop-main-region[data-view="area"] > .route-outlet { display: none; }
+  .shop-main-region[data-view="area"] > .map-overlay { position: static; }
+  /* Panel first, in DOM/reading order: the intro and its h1 lead the page. */
+  .map-overlay > .area-panel { order: 1; max-height: none; }
+  .map-overlay > .area-panel > .cta {
+    position: static;
+    box-shadow: none;
+  }
+  /* The map is two-dimensional content (exempt from 1.4.10 reflow), so it
+     keeps a usable fixed size rather than shrinking to fit the viewport. */
+  .map-overlay > .map-host {
+    order: 2;
+    flex: 1 1 auto;
+    height: clamp(260px, 85vh, 520px);
+    min-height: 260px;
+  }
+  .map-canvas-host { min-height: 0; }
+
+  /* Footer: wrap rather than ellipsise, as it does at ≤ 900px. */
+  .app-footer {
+    height: auto;
+    flex-wrap: wrap;
+    padding-top: 5px;
+    padding-bottom: 5px;
+    line-height: 1.4;
+  }
+  .app-footer-left,
+  .app-footer-right {
+    white-space: normal;
+    overflow: visible;
+    text-overflow: clip;
+  }
+}
