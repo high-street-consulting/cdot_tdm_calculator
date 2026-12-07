@@ -208,7 +208,9 @@ export async function setInput(page: Page, label: string, value: string | number
 
 /** Fill the per-input "Source / justification" note (textarea follows the input). */
 export async function fillJustification(page: Page, text: string): Promise<void> {
-  const note = page.getByLabel(/Source \/ justification/i).first();
+  // By role: the field's info (i) button is named "About source / justification",
+  // so a bare getByLabel would also match that button.
+  const note = page.getByRole("textbox", { name: /Source \/ justification/i }).first();
   await note.fill(text);
 }
 
