@@ -37,7 +37,8 @@ methodology, and export a citable PDF.
 3. **Click** a TAZ over the station to select it (it fills blue), then **Shift-click**
    the adjacent zones to add them, or press **Draw area**, click vertices around the
    whole station district, and double-click to finish. The totals strip flashes and
-   fills in **Project area** and **Baseline VMT**.
+   fills in **Project area** and **Baseline VMT**. The **N zones selected** list in the
+   area panel shows every TAZ in the selection, each with a **Remove** button.
 4. Click **Select strategies →** (enabled once ≥1 TAZ is selected). You land on
    **Strategies** (`#/strategies`).
 5. In the **Filter strategies** sidebar, click the **Land use** category, then refine
@@ -190,13 +191,26 @@ correct configured package. Reproduce with these mechanics and concrete inputs:
 - **Move / activate:** Tab and Shift+Tab move focus; Enter activates buttons, links, and
   **strategy cards**; Space also activates cards and toggles **Reference layers**
   checkboxes; the first Tab stop on every page is **Skip to main content**.
-- **Selecting a project area is done through the map *search box*, not the map canvas.**
-  The map surface is `role="application"` and only responds to mouse clicks, so the
-  keyboard path is: Tab to the search box (*"Search address, place, or TAZ ID…"*), type a
-  known **TAZ id**, press **↓ then Enter** to choose the *TAZ ID* suggestion. The zone is
-  added to the selection, the map zooms to it, and **Project area** increments. Use the
-  reproducible urban-core zone **TAZ 6789** (pop ≈ 7,600 · emp ≈ 11,600) for a non-trivial
-  result; repeat for additional zones.
+- **Selecting a project area uses the map *search box* and the area panel, not the map
+  canvas.** Clicking zones and **Draw area** need a mouse, pen or touch; the How it works
+  panel and the Draw button's description say so. The keyboard paths are:
+  - **Add one zone:** Tab to the search box (*"Search address, place, or TAZ ID…"*), type a
+    known **TAZ id**, press **↓ then Enter** to choose the *TAZ ID* suggestion. The zone is
+    added to the selection, the map zooms to it, and **Project area** increments. The
+    search always covers places and TAZ IDs together (there is no source menu), and a
+    search with no matches is announced as *No results found for "…"*. Use the
+    reproducible urban-core zone **TAZ 6789** (pop ≈ 7,600 · emp ≈ 11,600) for a
+    non-trivial result; repeat for additional zones.
+  - **Add every zone in view:** pan and zoom the map with the arrow keys and **+ / −**,
+    then activate **Select zones in view**.
+  - **Remove one zone:** in the area panel, expand **N zones selected** (Enter or Space on
+    the summary) and activate **Remove** next to the TAZ. Focus moves to the next Remove
+    button and the new count is announced. **Clear selection** still removes them all.
+- **Strategy filters:** category buttons report which one is selected (pressed); **Tags**
+  chips are checkboxes, toggled with Space. The result count (*"N of 26 strategies
+  shown"* / *"No strategies match…"*) is announced after each change.
+- **Info (i) tips** open on focus, hover or Enter, stay open while the pointer is over the
+  bubble, and close with **Esc**.
 - **On a strategy detail page the "Add to package" button sits *above* the Configure
   inputs in the tab order.** Keyboard sequence: Tab *down* into **Configure** to set the
   sliders / number / select, then **Shift+Tab** back up to **Add to package** (or

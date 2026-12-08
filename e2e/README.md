@@ -50,6 +50,7 @@ automatically by Playwright (`webServer` → `npm run dev` on :5180).
 | `bug-vmt-surfacing.spec.ts` | reported bug | live basket total + results page reflect the reduction, agree, and respond to changes |
 | `requirements.spec.ts` | Requirements | UI-03/06/07, DG-01/02, AC-03, navigation |
 | `calc-crossref.spec.ts` | Python calc docs | sign convention, subsector caps (MC-07), aggregation, monotonicity |
+| `a11y.spec.ts` | WCAG 2.2 AA audit (2026-11) | axe scans of every screen (Chromium only; map canvas excluded), reflow at 640×512 and 320×256, inert strategy page behind the map, keyboard zone add/remove, search no-results announcement, baseline editor, filter state, tooltip Esc |
 
 ## Cross-reference to the Python engine
 

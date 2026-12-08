@@ -28,6 +28,7 @@ import {
 } from "react";
 import {
   HashRouter,
+  Link,
   Navigate,
   NavLink,
   Outlet,
@@ -233,6 +234,25 @@ function Layout() {
       datasources: "Data sources",
     };
     document.title = `${VIEW_TITLES[view]} · CDOT TDM Calculator`;
+  }, [view]);
+
+  // On a short viewport (e.g. 200% / 400% browser zoom) the shell releases its
+  // one-screen lock and the document scrolls instead (see "Document-scroll
+  // mode" in mobile.css, WCAG 1.4.4 / 1.4.10). Each view then shares the
+  // window's scroll position, so start every view at the top. A no-op in the
+  // normal locked layout, where the window never scrolls.
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, [view, location.pathname]);
+
+  // While the map overlay is up, the strategy flow underneath stays mounted
+  // (state + scroll survive) but must not be reachable: `inert` removes it from
+  // the tab order AND the accessibility tree, so screen readers don't read the
+  // hidden strategy list and its headings (1.3.1, audit #11/#19). Set through
+  // the DOM because React 18 doesn't know the attribute.
+  const outletRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    outletRef.current?.toggleAttribute("inert", view === "area");
   }, [view]);
 
   const [selectedTazIds, setSelectedTazIds] = useState<Set<string>>(new Set());
@@ -707,8 +727,9 @@ function Layout() {
       >
         {/* Strategy flow content — ALWAYS mounted. The map overlay below layers
             on top of it, so toggling the map never unmounts the list/detail:
-            scroll position and working state survive. */}
-        <div className="route-outlet">
+            scroll position and working state survive. Made `inert` while the
+            map is open (effect above). */}
+        <div className="route-outlet" ref={outletRef}>
           <Outlet context={ctx} />
         </div>
 
@@ -718,6 +739,8 @@ function Layout() {
         <div className="map-overlay">
           <AreaPanel
             selectedCount={selectedTazIds.size}
+            selectedIds={selectedTazIds}
+            onRemoveZone={(id) => handleSelectionChange([id], "toggle")}
             baselineVmt={results.baseline_vmt}
             derivedBaseline={tazInputs.reduce(
               (acc, t) => acc + (Number.isFinite(t.daily_vmt) ? t.daily_vmt : 0),
@@ -779,6 +802,7 @@ function Header({
 }) {
   const isCalculator =
     view === "area" || view === "shop" || view === "detail" || view === "cart";
+  const location = useLocation();
   const [helpOpen, setHelpOpen] = useState(false);
   return (
     <header className="hdr">
@@ -796,29 +820,46 @@ function Header({
         </span>
       </button>
       <span className="hdr-sep" />
+      {/* A list of links (1.3.1 / 4.1.2, audit #9/#10). role="list" because
+          Safari/VoiceOver drops list semantics from a list-style:none list. */}
       <nav className="hdr-nav" aria-label="Main">
-        <button
-          type="button"
-          className={isCalculator ? "active" : ""}
-          aria-current={isCalculator ? "page" : undefined}
-          onClick={onCalculator}
-        >
-          Calculator
-        </button>
-        <NavLink
-          to="/methodology"
-          className={({ isActive }) => (isActive ? "active" : "")}
-          aria-current={view === "methodology" ? "page" : undefined}
-        >
-          Methodology
-        </NavLink>
-        <NavLink
-          to="/data"
-          className={({ isActive }) => (isActive ? "active" : "")}
-          aria-current={view === "datasources" ? "page" : undefined}
-        >
-          Data sources
-        </NavLink>
+        <ul role="list">
+          <li>
+            {/* "Calculator" is navigation, so it's a link. Its href is the
+                calculator page (the current route when already in the flow);
+                the click handler opens the map overlay, which has no URL of
+                its own, and returns from a doc page to "/". */}
+            <Link
+              to={isCalculator ? location.pathname : "/"}
+              className={isCalculator ? "active" : ""}
+              aria-current={isCalculator ? "page" : undefined}
+              onClick={(e) => {
+                e.preventDefault();
+                onCalculator();
+              }}
+            >
+              Calculator
+            </Link>
+          </li>
+          <li>
+            <NavLink
+              to="/methodology"
+              className={({ isActive }) => (isActive ? "active" : "")}
+              aria-current={view === "methodology" ? "page" : undefined}
+            >
+              Methodology
+            </NavLink>
+          </li>
+          <li>
+            <NavLink
+              to="/data"
+              className={({ isActive }) => (isActive ? "active" : "")}
+              aria-current={view === "datasources" ? "page" : undefined}
+            >
+              Data sources
+            </NavLink>
+          </li>
+        </ul>
       </nav>
       <div className="hdr-spacer" />
       <button
@@ -1111,6 +1152,8 @@ function BasketBar(props: {
 // router Outlet), so it takes its data as props instead of useLayout().
 function AreaPanel({
   selectedCount,
+  selectedIds,
+  onRemoveZone,
   baselineVmt,
   derivedBaseline,
   override,
@@ -1120,6 +1163,8 @@ function AreaPanel({
   onSelectStrategies,
 }: {
   selectedCount: number;
+  selectedIds: Set<string>;
+  onRemoveZone: (id: string) => void;
   baselineVmt: number;
   derivedBaseline: number;
   override: number | null;
@@ -1129,9 +1174,12 @@ function AreaPanel({
   onSelectStrategies: () => void;
 }) {
   return (
-    // tabIndex={0} makes this vertically-scrollable panel reachable by keyboard
-    // (2.1.1) even in the initial state where its only control is disabled.
-    <div className="area-panel" tabIndex={0}>
+    // Not focusable itself: a focusable container makes TalkBack read the whole
+    // panel as one block (1.3.1, audit #18). Keyboard users can still scroll
+    // it where it scrolls (narrow viewports): the CTA below is always
+    // focusable (aria-disabled, not disabled), and arrow / Page keys on a
+    // focused button scroll its nearest scrolling ancestor.
+    <div className="area-panel">
       <div className="area-intro">
         <h1>Start with your project area</h1>
         <p className="lede">
@@ -1142,12 +1190,15 @@ function AreaPanel({
         </p>
 
         <h2 className="overline">How it works</h2>
-        <ol className="how-steps">
+        {/* role="list": Safari/VoiceOver drops list semantics from a
+            list-style:none list (audit #17). */}
+        <ol className="how-steps" role="list">
           <li>
             <b>Area:</b> Select the traffic analysis zone (TAZ) shapes
             coinciding with your project location: click a TAZ to select it,
             <b> Shift-click</b> to add or remove others, or use <b>Draw area</b>{" "}
-            to grab a whole region.
+            to grab a whole region. With a keyboard, type a TAZ ID in the map
+            search, or move the map and use <b>Select zones in view</b>.
           </li>
           <li>
             <b>Strategies:</b> Add TDM strategies to a package and adjust each
@@ -1159,6 +1210,10 @@ function AreaPanel({
           </li>
         </ol>
       </div>
+
+      {selectedCount > 0 && (
+        <SelectedZones ids={selectedIds} onRemove={onRemoveZone} />
+      )}
 
       {selectedCount > 0 && (
         <BaselineVmtCard
@@ -1177,13 +1232,25 @@ function AreaPanel({
           it in the DOM to keep the desktop button-then-note reading order;
           mobile.css reorders the CTA below the note there. */}
       <div className="cta">
+        {/* aria-disabled rather than disabled: the button stays in the tab
+            order, so keyboard and screen-reader users can find it and hear why
+            it isn't available yet (and can scroll the panel from it). */}
         <button
+          type="button"
           className="btn-next"
-          disabled={selectedCount === 0}
-          onClick={onSelectStrategies}
+          aria-disabled={selectedCount === 0 ? "true" : undefined}
+          aria-describedby={selectedCount === 0 ? "btn-next-why" : undefined}
+          onClick={() => {
+            if (selectedCount > 0) onSelectStrategies();
+          }}
         >
           Select strategies →
         </button>
+        {selectedCount === 0 && (
+          <span id="btn-next-why" className="sr-only">
+            Select at least one zone first.
+          </span>
+        )}
       </div>
       <p className="source-note">
         The calculator pre-fills baseline VMT, mode share, and density for the
@@ -1192,6 +1259,70 @@ function AreaPanel({
         and CDOT public layers.
       </p>
     </div>
+  );
+}
+
+// ─── Selected zones list (area step) ─────────────────────────────────
+// A collapsed "N zones selected" disclosure listing each selected TAZ with a
+// Remove button. It completes the keyboard path for building a project area
+// (2.1.1, audit #16): zones are ADDED by keyboard through the map search (TAZ
+// ID) or "Select zones in view", and this is where one is REMOVED (otherwise
+// only possible with Shift-click or "Clear selection").
+function SelectedZones({
+  ids,
+  onRemove,
+}: {
+  ids: Set<string>;
+  onRemove: (id: string) => void;
+}) {
+  const sorted = useMemo(
+    () => [...ids].sort((a, b) => Number(a) - Number(b) || a.localeCompare(b)),
+    [ids],
+  );
+  const [status, setStatus] = useState("");
+  const listRef = useRef<HTMLUListElement>(null);
+  const summaryRef = useRef<HTMLElement>(null);
+  // After a removal the button that had focus is gone: move focus to the
+  // Remove button now at the same position (or the last one, or the summary).
+  const refocusIndex = useRef<number | null>(null);
+  useEffect(() => {
+    const i = refocusIndex.current;
+    if (i == null) return;
+    refocusIndex.current = null;
+    const buttons = listRef.current?.querySelectorAll("button");
+    const target = buttons && buttons.length ? buttons[Math.min(i, buttons.length - 1)] : null;
+    (target ?? summaryRef.current)?.focus();
+  }, [sorted]);
+
+  const n = sorted.length;
+  return (
+    <details className="zone-list">
+      <summary ref={summaryRef}>
+        {n} zone{n === 1 ? "" : "s"} selected
+      </summary>
+      <ul ref={listRef} role="list">
+        {sorted.map((id, i) => (
+          <li key={id}>
+            <span>TAZ {id}</span>
+            <button
+              type="button"
+              className="link-btn"
+              aria-label={`Remove TAZ ${id}`}
+              onClick={() => {
+                refocusIndex.current = i;
+                setStatus(`Removed TAZ ${id}. ${n - 1} zone${n - 1 === 1 ? "" : "s"} selected.`);
+                onRemove(id);
+              }}
+            >
+              Remove
+            </button>
+          </li>
+        ))}
+      </ul>
+      <div className="sr-only" role="status" aria-live="polite">
+        {status}
+      </div>
+    </details>
   );
 }
 
@@ -1230,6 +1361,30 @@ function BaselineVmtCard({
   );
 
   const missingNarrative = isOverridden && note.trim().length === 0;
+  // A typed value that can't be used (≤ 0 or not a number). It's not stored,
+  // so say so instead of silently keeping the previous value (3.3.1).
+  const draftNum = Number(draft);
+  const draftInvalid = draft.trim() !== "" && (!Number.isFinite(draftNum) || draftNum <= 0);
+
+  // Focus follows the editor: into the field when the pencil opens it, back
+  // to the pencil when Cancel / Reset closes it, so keyboard focus isn't
+  // dropped onto <body> when the control that had it disappears.
+  const inputRef = useRef<HTMLInputElement>(null);
+  const triggerRef = useRef<HTMLButtonElement>(null);
+  const focusAfter = useRef<"input" | "trigger" | null>(null);
+  useEffect(() => {
+    if (focusAfter.current === "input" && open) inputRef.current?.focus();
+    if (focusAfter.current === "trigger" && !open) triggerRef.current?.focus();
+    focusAfter.current = null;
+  }, [open]);
+  const openEditor = () => {
+    focusAfter.current = "input";
+    setOpen(true);
+  };
+  const closeEditor = () => {
+    focusAfter.current = "trigger";
+    setOpen(false);
+  };
   const fmt = (n: number) =>
     Number.isFinite(n)
       ? Math.round(n).toLocaleString("en-US")
@@ -1247,7 +1402,7 @@ function BaselineVmtCard({
     setOverride(null);
     setNote("");
     setDraft(Number.isFinite(derivedBaseline) ? String(Math.round(derivedBaseline)) : "");
-    setOpen(false);
+    closeEditor();
   }
 
   return (
@@ -1259,9 +1414,10 @@ function BaselineVmtCard({
         </span>
         {!open && (
           <button
+            ref={triggerRef}
             type="button"
             className="baseline-ov-trigger"
-            onClick={() => setOpen(true)}
+            onClick={openEditor}
             aria-label="Override the project baseline VMT"
             title="Override baseline VMT"
           >
@@ -1276,7 +1432,7 @@ function BaselineVmtCard({
               <path
                 d="M11.5 1.8a1.4 1.4 0 0 1 2 2L5 12.3l-2.7.7.7-2.7 8.5-8.5Z"
                 stroke="currentColor"
-                strokeWidth="1.3"
+                strokeWidth="1.6"
                 strokeLinejoin="round"
               />
             </svg>
@@ -1303,18 +1459,29 @@ function BaselineVmtCard({
             Your project-specific baseline VMT
           </label>
           <div className="baseline-ov-field">
+            {/* The unit, the hint and any error are tied to the field so
+                they're read with it (3.3.2, audit #15). */}
             <input
+              ref={inputRef}
               id="baseline-ov-input"
               type="number"
               className="baseline-ov-input"
               value={draft}
               step={100}
               min={0}
+              aria-describedby={`baseline-ov-unit baseline-ov-hint${draftInvalid ? " baseline-ov-error" : ""}`}
+              aria-invalid={draftInvalid || undefined}
               onChange={(e) => commitDraft(e.target.value)}
             />
-            <span className="baseline-ov-unit">mi/day</span>
+            <span id="baseline-ov-unit" className="baseline-ov-unit">mi/day</span>
           </div>
-          <p className="baseline-ov-hint">
+          {draftInvalid && (
+            <p id="baseline-ov-error" className="baseline-ov-error" role="alert">
+              Enter a number greater than 0. The baseline still uses{" "}
+              {fmt(baselineVmt)} mi/day.
+            </p>
+          )}
+          <p id="baseline-ov-hint" className="baseline-ov-hint">
             Replaces the modeled baseline of {fmt(derivedBaseline)} mi/day. The
             value above updates as you type.
           </p>
@@ -1350,7 +1517,7 @@ function BaselineVmtCard({
               <button
                 type="button"
                 className="baseline-ov-cancel"
-                onClick={() => setOpen(false)}
+                onClick={closeEditor}
               >
                 Cancel
               </button>
