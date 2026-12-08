@@ -31,8 +31,8 @@ export function DataSourcesView() {
         <div className="overline">Documentation</div>
         <h1>Data sources</h1>
         <p>
-          Every input that drives a strategy is published to a single AGOL
-          hosted feature layer: the "enriched TAZ" layer. That layer is
+          Strategy inputs come from one AGOL hosted feature layer, the
+          "enriched TAZ" layer. That layer is
           assembled offline by joining the CDOT 2019 Statewide Travel
           Demand Model to ACS commute mode share, NOAA climate normals,
           and CDOT public roadway / transit / PACE layers. The calculator
@@ -124,7 +124,7 @@ export function DataSourcesView() {
           <h3>CDOT public layers</h3>
           <p>
             Five spatial layers pulled from CDOT's public ArcGIS services
-            and joined per-TAZ. All cached locally in{" "}
+            and joined per-TAZ, cached locally in{" "}
             <code>data/cdot_external/</code> and rolled up via{" "}
             <code>prepare_taz.derive_*</code> functions.
           </p>

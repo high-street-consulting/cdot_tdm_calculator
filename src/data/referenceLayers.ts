@@ -56,8 +56,10 @@ export interface ReferenceLayerDef {
 /** Modes drawn heavier, like a transit map does. */
 const HEAVY_MODES = ["Light Rail", "Rail", "Subway", "Monorail", "Cable Tram", "Funicular"];
 const MODE_FIELD = "esri_route_type_carto_desc";
-const BUS_WIDTH_PT = 2.25;
-const RAIL_WIDTH_PT = 3.75;
+const BUS_WIDTH_PT = 1.6;
+const RAIL_WIDTH_PT = 3;
+/** Slightly see-through, so a dense network (Denver) sits back from the zones. */
+const LINE_OPACITY = 0.85;
 /** Used for routes outside Colorado, or with no/invalid route colour. */
 const FALLBACK_COLOR = "#4D4D4D";
 /** Colorado, with a margin. Distinct colours are gathered within this box. */
@@ -115,6 +117,7 @@ async function restyleTransit(layer: FeatureLayer): Promise<void> {
       { value: `${c}|R`, symbol: line(color, RAIL_WIDTH_PT) },
     ];
   });
+  layer.opacity = LINE_OPACITY;
   layer.renderer = new UniqueValueRenderer({
     valueExpression: TRANSIT_KEY_EXPRESSION,
     uniqueValueInfos,
@@ -126,14 +129,14 @@ export const REFERENCE_LAYERS: ReferenceLayerDef[] = [
   {
     id: "transit_lines_esri",
     label: "Transit Lines (Esri)",
-    hint: "World Transit Lines by Modality, from Esri's Living Atlas. Each route is drawn in its transit agency's own route color; rail lines are drawn heavier than bus.",
+    hint: "World Transit Lines by Modality, from Esri's Living Atlas.",
     url: "https://services6.arcgis.com/4J5SL9a8ALg9oNpW/arcgis/rest/services/Transit_Lines_by_Modality_RC1/FeatureServer/0",
     restyle: restyleTransit,
     legend: {
       field: MODE_FIELD,
       items: [
-        { label: "Rail and light rail", css: "#4D4D4D", weight: 5, values: HEAVY_MODES },
-        { label: "Bus and other", css: "#4D4D4D", weight: 3, values: ["Bus", "Trolleybus", "School Bus", "Ferry", "Aerial Lift"] },
+        { label: "Rail and light rail", css: "#4D4D4D", weight: 4, values: HEAVY_MODES },
+        { label: "Bus and other", css: "#4D4D4D", weight: 2, values: ["Bus", "Trolleybus", "School Bus", "Ferry", "Aerial Lift"] },
       ],
     },
   },

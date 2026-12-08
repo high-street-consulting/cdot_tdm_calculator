@@ -695,7 +695,7 @@ export function MapCanvas({
           className="map-tool"
           onClick={handleSelectInView}
           disabled={mapLoading || selectingInView}
-          title="Add every traffic analysis zone currently visible in the map to your selection. No mouse or TAZ ID needed: use the search box to frame your project area, then activate this."
+          title="Add the traffic analysis zones visible in the map to your selection."
         >
           {selectingInView ? "Selecting…" : "Select zones in view"}
         </button>

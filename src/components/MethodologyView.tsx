@@ -81,9 +81,9 @@ export function MethodologyView() {
             bikeable days) are queried from the enriched hosted feature layer.
           </li>
           <li>
-            <b>Configure strategies.</b> Each strategy reads the per-TAZ
-            attributes plus user-supplied inputs (sliders, numbers,
-            selectors) and computes <code>pct_vmt_reduction</code> and{" "}
+            <b>Configure strategies.</b> Strategies use the per-TAZ
+            attributes and user inputs (sliders, numbers, selectors) to
+            compute <code>pct_vmt_reduction</code> and{" "}
             <code>daily_vmt_reduction</code> per TAZ. Strategies that act on
             a sub-purpose of VMT (commute, recreational) scope the base
             accordingly using <code>VMT_PURPOSE_SHARE</code>.
@@ -318,9 +318,9 @@ export function MethodologyView() {
       <section className="doc-section">
         <h2>Strategy formulas</h2>
         <p>
-          Each strategy below shows the formula, its elasticity or effect
-          size, and the citation it's drawn from. User inputs (sliders,
-          numbers, selectors) feed the formula's terms.
+          The formulas below list the elasticity or effect size used for
+          each strategy and its source. User inputs (sliders, numbers,
+          selectors) feed the formula terms.
         </p>
         {CATEGORIES.map((cat) => {
           const list = STRATEGIES.filter((s) => s.category === cat.id);
