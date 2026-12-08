@@ -56,6 +56,7 @@
     /* The divider + inset only made sense with the crumb to its left. */
     border-left: 0;
     padding-left: 0;
+    padding-block: 0;
     /* Now that the strip wraps instead of competing for one row, let it show
        everything rather than clipping the leading metrics. */
     overflow: visible;

@@ -33,6 +33,8 @@ interface LegendGroup {
   layerId: string;
   layerLabel: string;
   items: LegendItem[];
+  /** Optional one-line caption under the rows. */
+  note?: string;
 }
 
 /** Cap so an unexpectedly chatty renderer can't produce a wall of swatches. */
@@ -111,9 +113,21 @@ async function buildGroup(
         symbol?: unknown;
       }
     | null;
-  if (!renderer) return null;
-
   let items: LegendItem[] = [];
+
+  if (def.legend) {
+    // Fixed legend from the definition (a renderer with one class per agency
+    // route colour is too many to list). Narrowed to the modes in view.
+    const present = await valuesInExtent(layer, def.legend.field, view);
+    for (const it of def.legend.items) {
+      if (present && !it.values.some((v) => present.has(v))) continue;
+      items.push({ label: it.label, css: it.css, weight: it.weight, kind: "line" });
+    }
+    if (items.length === 0) return null;
+    return { layerId: def.id, layerLabel: def.label, items, note: "Colored by each agency's route color" };
+  }
+
+  if (!renderer) return null;
 
   if (renderer.type === "unique-value" && renderer.uniqueValueInfos?.length) {
     const field = renderer.field;
@@ -213,6 +227,7 @@ export function ReferenceLegend({
               <span className="map-reflegend-label">{it.label}</span>
             </div>
           ))}
+          {g.note && <div className="map-reflegend-note">{g.note}</div>}
         </div>
       ))}
     </div>

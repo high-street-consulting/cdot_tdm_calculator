@@ -12,7 +12,8 @@
    .app-banners so the count of grid children never changes. */
 .shop-app {
   display: grid;
-  grid-template-rows: 56px 64px auto 1fr auto;
+  /* Basket bar row: 64px at rest, taller when its metrics wrap (see .totals). */
+  grid-template-rows: 56px minmax(64px, auto) auto 1fr auto;
   height: 100vh;
   /* Mobile browsers size 100vh to the viewport with the URL bar *hidden*, so on
      a phone the footer (and part of the map) sat below the fold until you
@@ -71,6 +72,7 @@
      and Start-over always fit before the metrics start to squeeze. */
   grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: center;
+  min-height: 64px;
   gap: 20px;
   padding: 0 24px;
   box-sizing: border-box;
@@ -183,13 +185,13 @@
 .basket-bar .area-chip .mini { color: #6B6B6B; font-size: 13px; margin-left: 4px; }
 
 .basket-bar .totals {
-  display: flex; align-items: center; gap: 20px;
+  display: flex; align-items: center; gap: 6px 20px;
   border-left: 1px solid #EBEBEB; padding-left: 20px;
   white-space: nowrap;
-  /* Shrink track (see .basket-bar grid): when space gets tight the strip
-     compresses: the inter-metric gap tightens and, if still cramped, the
-     leftmost metrics clip here rather than pushing Start-over off-screen. */
-  min-width: 0; overflow: hidden;
+  /* Shrink track (see .basket-bar grid): when space gets tight (a narrow window,
+     or browser zoom) the metrics WRAP onto a second line and the bar grows,
+     rather than clipping. Clipping hid "Basket impact" at 125-150% zoom. */
+  min-width: 0; flex-wrap: wrap; padding-block: 6px;
 }
 .basket-bar .totals > div { display: flex; flex-direction: column; justify-content: center; flex-shrink: 0; }
 .basket-bar .totals .lab { font-size: 10px; text-transform: uppercase; letter-spacing: .06em; color: #6B6B6B; font-weight: 700; line-height: 1.2; }
@@ -1201,9 +1203,6 @@
 .cart-breakdown .cat-table tr.cat-adjustment-row th.nm { font-weight: 400; font-style: italic; color: #6B6B6B; }
 .cart-breakdown .cat-table tr.cat-adjustment-row td.v { color: var(--cdot-orange-press); }
 .cart-breakdown .cat-adjustment-row .info-i { font-style: normal; vertical-align: middle; }
-/* Right-anchor the tooltip in the narrow results sidebar so it extends leftward
-   (into the page) instead of overflowing the viewport's right edge. */
-.cart-breakdown .cat-adjustment-row .info-tip-bubble { left: auto; right: 0; }
 .cart-breakdown .capnote { font-size: 12px; color: var(--cdot-orange-press); margin-top: 6px; padding-left: 20px; }
 
 /* Co-benefits rows: simple two-column flex (label left, value right).
