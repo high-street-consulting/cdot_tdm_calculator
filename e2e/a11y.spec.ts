@@ -5,7 +5,8 @@
 //   - behavioural checks axe cannot make (reflow, inert, keyboard paths,
 //     live-region text, tooltip dismissal), run on every desktop engine.
 // The map canvas (.esri-view-surface) is excluded from scans: its basemap labels
-// are audit #5-6, which is a separate decision (see docs/requirements_status.md).
+// are audit #5-6, a CDOT-approved exception (Light Gray Canvas, to match CDOT's
+// maps; see docs/accessibility_remediation.md).
 
 import { test, expect, type Page } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
