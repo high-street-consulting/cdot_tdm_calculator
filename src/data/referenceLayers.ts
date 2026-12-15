@@ -46,12 +46,13 @@ export interface ReferenceLayerDef {
 // ── Transit lines: agency route colours, wider strokes ─────────────────────
 //
 // Esri's own renderer draws every bus line the same pale green at ~1pt, which
-// reads faint on the streets basemap. GTFS publishes each route's colour
+// reads faint on the basemap. GTFS publishes each route's colour
 // (`route_color`, a hex string), and every Colorado route in this layer has one
 // (RTD blue, the Steamboat, Fort Collins, Roaring Fork colours, ...), so lines are
 // drawn in the colour riders already know. Colours too pale to read on the light
 // basemap (yellow, beige, cyan) are darkened toward black, keeping their hue,
-// until they reach 3:1 against white (WCAG 1.4.11 non-text contrast).
+// until they reach 3:1 against the basemap's land colour (WCAG 1.4.11 non-text
+// contrast). That also gives at least 3:1 on the white legend panel.
 
 /** Modes drawn heavier, like a transit map does. */
 const HEAVY_MODES = ["Light Rail", "Rail", "Subway", "Monorail", "Cable Tram", "Funicular"];
@@ -85,10 +86,14 @@ function luminance([r, g, b]: number[]): number {
   return 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b);
 }
 
-/** The route colour, darkened (same hue) until it has 3:1 contrast on white. */
+/** Land fill of the Light Gray Canvas basemap (config/mapStyle.json). */
+const BASEMAP_LAND_RGB = [0xef, 0xef, 0xef];
+
+/** The route colour, darkened (same hue) until it has 3:1 contrast on the basemap. */
 export function legibleRouteColor(hex: string): string {
   let rgb = [0, 2, 4].map((i) => parseInt(hex.slice(i, i + 2), 16));
-  for (let i = 0; i < 30 && 1.05 / (luminance(rgb) + 0.05) < 3; i++) {
+  const land = luminance(BASEMAP_LAND_RGB) + 0.05;
+  for (let i = 0; i < 30 && land / (luminance(rgb) + 0.05) < 3; i++) {
     rgb = rgb.map((v) => Math.floor(v * 0.9));
   }
   return `#${rgb.map((v) => v.toString(16).padStart(2, "0")).join("")}`;

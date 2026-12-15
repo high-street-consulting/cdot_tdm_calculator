@@ -26,11 +26,14 @@ interface CaptureOpts {
 const TILE = 256;
 const ORIGIN_SHIFT = Math.PI * 6378137; // 20037508.342789244 (Web Mercator half-world, m)
 
-// Raster street basemap (CORS-enabled, anonymous). The interactive map uses a
-// vector basemap, but raster tiles are what we can composite onto a 2D canvas.
-const TILE_URL = (z: number, x: number, y: number) =>
-  `https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/${z}/${y}/${x}`;
-const ATTRIBUTION = "Sources: Esri, HERE, Garmin, USGS, NGA";
+// Raster Light Gray Canvas (CORS-enabled, anonymous): the same basemap as the
+// interactive map (config/mapStyle.json "gray-vector"), in the raster form we can
+// composite onto a 2D canvas. Base tiles go under the selected zones and the
+// reference (label) tiles over them, as in the interactive map.
+type TileSet = "World_Light_Gray_Base" | "World_Light_Gray_Reference";
+const TILE_URL = (set: TileSet, z: number, x: number, y: number) =>
+  `https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/${set}/MapServer/tile/${z}/${y}/${x}`;
+const ATTRIBUTION = "Esri, HERE, Garmin, (c) OpenStreetMap contributors";
 
 // Web Mercator meters → normalized [0,1] (y inverted: north = 0).
 const normX = (x: number) => (x + ORIGIN_SHIFT) / (2 * ORIGIN_SHIFT);
@@ -39,13 +42,13 @@ const normY = (y: number) => (ORIGIN_SHIFT - y) / (2 * ORIGIN_SHIFT);
 const rgba = (c: number[]) =>
   `rgba(${c[0] ?? 0},${c[1] ?? 0},${c[2] ?? 0},${c[3] ?? 1})`;
 
-function loadTile(z: number, x: number, y: number): Promise<HTMLImageElement | null> {
+function loadTile(set: TileSet, z: number, x: number, y: number): Promise<HTMLImageElement | null> {
   return new Promise((resolve) => {
     const img = new Image();
     img.crossOrigin = "anonymous";
     img.onload = () => resolve(img);
     img.onerror = () => resolve(null);
-    img.src = TILE_URL(z, x, y);
+    img.src = TILE_URL(set, z, x, y);
   });
 }
 
@@ -129,21 +132,32 @@ export async function captureProjectAreaMap(
     canvas.width = W; canvas.height = H;
     const ctx = canvas.getContext("2d");
     if (!ctx) return null;
-    ctx.fillStyle = "#e8eef2";
+    ctx.fillStyle = "#efefef"; // Light Gray land, if a tile fails
     ctx.fillRect(0, 0, W, H);
 
-    // Composite basemap tiles.
+    // Fetch base and reference tiles together; draw base now, labels after the zones.
     const tx0 = Math.floor(left / TILE), tx1 = Math.floor((left + W) / TILE);
     const ty0 = Math.floor(top / TILE), ty1 = Math.floor((top + H) / TILE);
-    const jobs: Promise<void>[] = [];
-    for (let tx = tx0; tx <= tx1; tx++) {
-      for (let ty = ty0; ty <= ty1; ty++) {
-        if (tx < 0 || ty < 0 || tx >= n || ty >= n) continue;
-        const px = tx * TILE - left, py = ty * TILE - top;
-        jobs.push(loadTile(z, tx, ty).then((img) => { if (img) ctx.drawImage(img, px, py); }));
+    type Placed = { img: HTMLImageElement | null; px: number; py: number };
+    const fetchSet = (set: TileSet): Promise<Placed[]> => {
+      const jobs: Promise<Placed>[] = [];
+      for (let tx = tx0; tx <= tx1; tx++) {
+        for (let ty = ty0; ty <= ty1; ty++) {
+          if (tx < 0 || ty < 0 || tx >= n || ty >= n) continue;
+          const px = tx * TILE - left, py = ty * TILE - top;
+          jobs.push(loadTile(set, z, tx, ty).then((img) => ({ img, px, py })));
+        }
       }
-    }
-    await Promise.all(jobs);
+      return Promise.all(jobs);
+    };
+    const draw = (tiles: Placed[]) => {
+      for (const t of tiles) if (t.img) ctx.drawImage(t.img, t.px, t.py);
+    };
+    const [baseTiles, refTiles] = await Promise.all([
+      fetchSet("World_Light_Gray_Base"),
+      fetchSet("World_Light_Gray_Reference"),
+    ]);
+    draw(baseTiles);
 
     // Draw the selected TAZ polygons (mercator → canvas px).
     const toPx = (x: number, y: number): [number, number] => [
@@ -166,6 +180,9 @@ export async function captureProjectAreaMap(
     ctx.lineWidth = MAP_STYLE.selection.outlineWidth;
     ctx.strokeStyle = rgba(MAP_STYLE.selection.outlineColor);
     ctx.stroke();
+
+    // Basemap labels over the zones.
+    draw(refTiles);
 
     // Basemap attribution (required by Esri terms).
     ctx.font = "11px system-ui, sans-serif";

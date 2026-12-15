@@ -1,6 +1,7 @@
 {
  "_comment": "Standalone styling + symbology for the calculator's maps — the interactive TAZ map (MapView) and the printable report's project-area map (reportMap). Edit values here; no code changes needed. Colors are either CSS strings (e.g. 'rgb(107,57,0)') or [r, g, b, a] arrays where a is 0..1.",
- "basemap": "streets-navigation-vector",
+ "_basemap_comment": "Esri Light Gray Canvas (vector), the basemap CDOT uses in its 2050 Statewide Plan / LRTP Visualizer web maps (base item 291da5eab3a0412593b66d384379f89f, reference item 1768e8369a214dfab4e2167d5c5f2454). Kept for consistency with CDOT's maps; see docs/accessibility_remediation.md (audit #5-6). The printable report draws the raster version of the same basemap (data/reportMap.ts).",
+ "basemap": "gray-vector",
  "initialView": {
   "_comment": "Starting camera for the interactive map: [longitude, latitude] center and zoom level (Denver metro, statewide-ish overview).",
   "center": [
