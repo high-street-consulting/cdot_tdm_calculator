@@ -606,8 +606,8 @@ export function ReportView({
             Selected strategies &amp; methodology
           </h2>
           <p className="report-lede">
-            Each strategy below lists the calculation method, formula, and the
-            source citations behind its effect size. Figures follow effect-size
+            The strategies below list their calculation method, formula, and
+            the sources for their effect sizes. Figures follow effect-size
             estimation adapted from the CAPCOA Handbook (2021), localized with
             Colorado-specific parameters; the full methodology is documented in
             the calculator&rsquo;s Methodology reference.
@@ -651,7 +651,7 @@ export function ReportView({
                       <div className="report-formula">{meta.formula}</div>
                     )}
                     {meta.methodologyDetail ? (
-                      <Markdown className="report-method-detail">
+                      <Markdown className="report-method-detail" headingLevel={5}>
                         {meta.methodologyDetail}
                       </Markdown>
                     ) : (

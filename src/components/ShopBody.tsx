@@ -1,7 +1,7 @@
 // Strategy picker. Sidebar filters by category and tags; main grid shows
 // strategies, sortable by name / category / id.
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { CATEGORIES, getStrategy, STRATEGIES, type StrategyCategoryId, type StrategyMeta } from "../strategies/registry";
 import { CATALOG } from "../strategies/catalog";
 import type { BasketEntry } from "../strategies/compute";
@@ -112,6 +112,25 @@ export function ShopBody({
   }, [query, catFilter, selectedTags, sortBy]);
 
   const hasFilters = catFilter !== null || query.trim() !== "" || selectedTags.size > 0;
+
+  // Status message for filter/search results (4.1.3, audit #20): screen-reader
+  // users hear how many strategies now match, including "none". Debounced so
+  // typing in the search box doesn't queue an announcement per keystroke.
+  // Only a CHANGE in the result is announced, so nothing is read on load.
+  const resultText =
+    items.length === 0
+      ? "No strategies match your filters."
+      : `${items.length} of ${STRATEGIES.length} strategies shown.`;
+  const [announcement, setAnnouncement] = useState("");
+  const lastResultText = useRef(resultText);
+  useEffect(() => {
+    if (resultText === lastResultText.current) return;
+    const t = window.setTimeout(() => {
+      lastResultText.current = resultText;
+      setAnnouncement(resultText);
+    }, 600);
+    return () => window.clearTimeout(t);
+  }, [resultText]);
   // Only the facets that live in the rail, so the collapsed toggle's badge
   // reports what's hidden behind it (the search box sits in .shop-main).
   const railFilterCount = (catFilter !== null ? 1 : 0) + selectedTags.size;
@@ -136,11 +155,16 @@ export function ShopBody({
       {/* When collapsible, data-collapsed hides every child except the heading
           (see mobile.css) — so the collapsed controls leave the a11y tree too,
           which is what aria-expanded on the toggle announces. */}
+      {/* The rail is a landmark labelled "Filter strategies", not a heading
+          outline: its titles used to be h2/h3s that came before the page's h1
+          (1.3.1, audit #19). "Categories" and "Tags" now label their control
+          groups instead (audit #21/#22). */}
       <aside
         className="shop-aside"
+        aria-label="Filter strategies"
         data-collapsed={railCollapsible && !railOpen ? "true" : undefined}
       >
-        <h2 className="aside-title">
+        <div className="aside-title">
           {railCollapsible ? (
             <button
               type="button"
@@ -159,10 +183,17 @@ export function ShopBody({
           ) : (
             "Filter strategies"
           )}
-        </h2>
-        <h3>Categories</h3>
-        <div className="cat-nav">
-          <button className={!catFilter ? "on" : ""} onClick={() => setCatFilter(null)}>
+        </div>
+        <div className="aside-label" id="shop-cat-label">Categories</div>
+        {/* Single-select filter buttons; aria-pressed exposes which one is
+            on (4.1.2, audit #21). */}
+        <div className="cat-nav" role="group" aria-labelledby="shop-cat-label">
+          <button
+            type="button"
+            className={!catFilter ? "on" : ""}
+            aria-pressed={!catFilter}
+            onClick={() => setCatFilter(null)}
+          >
             <span
               className="cat-ic"
               style={{ background: "#F2F2F2", color: "#6B6B6B" }}
@@ -173,7 +204,11 @@ export function ShopBody({
               </svg>
             </span>
             <span>All strategies</span>
-            <span className="n">{STRATEGIES.length}</span>
+            <span className="n">
+              <span className="sr-only">, </span>
+              {STRATEGIES.length}
+              <span className="sr-only"> strategies</span>
+            </span>
           </button>
           {CATEGORIES.map((c) => {
             const n = STRATEGIES.filter((s) => s.category === c.id).length;
@@ -182,11 +217,14 @@ export function ShopBody({
             return (
               <button
                 key={c.id}
+                type="button"
                 className={catFilter === c.id ? "on" : ""}
+                aria-pressed={catFilter === c.id}
                 onClick={() => setCatFilter(catFilter === c.id ? null : c.id)}
               >
                 <span
                   className="cat-ic"
+                  aria-hidden="true"
                   style={{ background: `color-mix(in srgb, ${c.cssColorVar} 14%, #fff)`, color: c.cssColorVar }}
                 >
                   <CategoryIcon cat={c.id} size={16} />
@@ -199,36 +237,51 @@ export function ShopBody({
                     </span>
                   )}
                 </span>
-                <span className="n">{n}</span>
+                <span className="n">
+                  <span className="sr-only">, </span>
+                  {n}
+                  <span className="sr-only"> strategies</span>
+                </span>
               </button>
             );
           })}
         </div>
 
-        <h3>Tags</h3>
-        <div className="tag-facets">
+        <div className="aside-label" id="shop-tags-label">Tags</div>
+        {/* Each facet is a labelled group of native checkboxes styled as chips
+            (3.3.2 / 4.1.2, audit #22/#23). Native checkboxes announce their
+            checked state on every screen reader, including TalkBack, which
+            did not voice aria-pressed changes on the old toggle buttons. */}
+        <div className="tag-facets" role="group" aria-labelledby="shop-tags-label">
           {Object.entries(CATALOG.tag_catalog).map(([facet, tags]) => {
             const used = tags
               .filter((t) => usedTags.has(t))
               .sort((a, b) => prettyTag(a).localeCompare(prettyTag(b)));
             if (used.length === 0) return null;
+            const labelId = `tag-group-${facet}`;
             return (
-              <div className="tag-group" key={facet}>
-                <div className="tag-group-label">{FACET_LABELS[facet] ?? facet}</div>
+              <div className="tag-group" key={facet} role="group" aria-labelledby={labelId}>
+                <div className="tag-group-label" id={labelId}>
+                  {FACET_LABELS[facet] ?? facet}
+                </div>
                 <div className="tag-chips">
                   {used.map((t) => {
                     const on = selectedTags.has(t);
                     return (
-                      <button
-                        key={t}
-                        type="button"
-                        className={`tag-chip ${on ? "on" : ""}`}
-                        onClick={() => toggleTag(t)}
-                        aria-pressed={on}
-                      >
+                      <label key={t} className={`tag-chip ${on ? "on" : ""}`}>
+                        <input
+                          type="checkbox"
+                          className="tag-chip-input"
+                          checked={on}
+                          onChange={() => toggleTag(t)}
+                        />
                         {prettyTag(t)}
-                        <span className="tc">{tagCounts[t] ?? 0}</span>
-                      </button>
+                        <span className="tc">
+                          <span className="sr-only">, </span>
+                          {tagCounts[t] ?? 0}
+                          <span className="sr-only"> strategies</span>
+                        </span>
+                      </label>
                     );
                   })}
                 </div>
@@ -280,12 +333,16 @@ export function ShopBody({
         </div>
         <div className="shop-search">
           <span className="ic" aria-hidden="true">⌕</span>
+          {/* Short placeholder: a placeholder can't wrap, so the long one was
+              cut off under user text-spacing overrides (1.4.12, audit #7).
+              The searchable fields are in the accessible name instead. */}
           <label htmlFor="shop-search-input" className="sr-only">
-            Search strategies
+            Search strategies by name, category, tag, or methodology
           </label>
           <input
             id="shop-search-input"
-            placeholder="Search strategies by name, category, tag, or methodology…"
+            type="search"
+            placeholder="Search strategies"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
           />
@@ -302,6 +359,9 @@ export function ShopBody({
         </div>
         <div className="shop-result-count">
           {items.length} of {STRATEGIES.length} strategies
+        </div>
+        <div className="sr-only" role="status" aria-live="polite">
+          {announcement}
         </div>
         <div className="product-grid">
           {items.map((s) => (
@@ -404,26 +464,15 @@ function ProductCard({
   onOpen: () => void;
 }) {
   const cat = CATEGORIES.find((c) => c.id === s.category);
-  // Keyboard accessibility: the card is the primary control for opening a
-  // strategy, so it must be focusable and operable with Enter/Space (not just
-  // a mouse click). role="button" + tabIndex + onKeyDown gives it native-button
-  // semantics without breaking the card's flex layout.
-  const ariaLabel = `${s.displayName}, ${cat?.name ?? ""}${
-    inBasket ? ", in your package" : ""
-  }. Open to configure and add to package.`;
+  const descId = `card-desc-${s.id}`;
+  // The strategy NAME is the card's control: a real <button> whose accessible
+  // name is its visible text (2.5.3 Label in Name). Its ::after stretches over
+  // the whole card, so clicking anywhere on the card still opens it. The old
+  // role="button" card carried an aria-label that replaced all the visible
+  // text (name, description, tags).
   return (
     <div
       className={`product-card ${inBasket ? "in-basket" : ""} ${s.isInduced ? "warn" : ""}`}
-      role="button"
-      tabIndex={0}
-      aria-label={ariaLabel}
-      onClick={onOpen}
-      onKeyDown={(e) => {
-        if (e.key === "Enter" || e.key === " " || e.key === "Spacebar") {
-          e.preventDefault(); // Space would otherwise scroll the page
-          onOpen();
-        }
-      }}
     >
       <div className="band" style={{ background: cat?.cssColorVar }} />
       <div className="body">
@@ -446,11 +495,21 @@ function ProductCard({
           >
             <CategoryIcon cat={s.category} size={20} />
           </span>
-          <div className="name" style={{ flex: 1, minWidth: 0 }}>{s.displayName}</div>
+          <div className="name" style={{ flex: 1, minWidth: 0 }}>
+            <button
+              type="button"
+              className="card-open"
+              aria-describedby={descId}
+              onClick={onOpen}
+            >
+              {s.displayName}
+              {inBasket && <span className="sr-only">, in your package</span>}
+            </button>
+          </div>
           {inBasket && <span className="in-basket-dot">✓</span>}
         </div>
         <div className="desc-row">
-          <div className="desc">{s.description}</div>
+          <div className="desc" id={descId}>{s.description}</div>
         </div>
         {(s.tags ?? []).length > 0 && (
           <div className="card-tags">

@@ -44,13 +44,9 @@ export function ReferenceLayers({
       </button>
       {open && (
         <div className="map-reflayers-panel" id={panelId}>
-          <p className="map-reflayers-note">
-            Context only. These never affect your selection or results, and they
-            draw beneath the zone boundaries.
-          </p>
-          {/* No colour swatch: each layer draws in its publisher's own symbology,
-              which for World Transit Lines is multi-colour by mode, so a single
-              swatch would misrepresent it. Hover text names the colours instead. */}
+          {/* No colour swatch: transit lines draw in each agency's own route
+              colours, so a single swatch would misrepresent them. The legend
+              (ReferenceLegend) appears once a layer is on. */}
           {available.map(({ def }) => (
             <label key={def.id} className="map-reflayers-item" title={def.hint}>
               <input

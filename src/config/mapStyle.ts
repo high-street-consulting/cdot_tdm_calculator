@@ -9,7 +9,10 @@
 import raw from "./mapStyle.json";
 
 export interface MapStyle {
-  /** Esri basemap id (e.g. "streets-navigation-vector") or a basemap style. */
+  /**
+   * Esri basemap id or a basemap style. "gray-vector" is Light Gray Canvas, the
+   * basemap in CDOT's own web maps.
+   */
   basemap: string;
   /** Interactive map's starting camera. */
   initialView: { center: number[]; zoom: number };

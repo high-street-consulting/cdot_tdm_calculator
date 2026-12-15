@@ -1,10 +1,17 @@
 // Minimal Markdown renderer with no runtime dependency.
 //
 // Covers the subset the strategy catalog uses: paragraphs, headings, ordered
-// and unordered lists, plus inline **bold**, *italic*, `code`, and
+// and unordered lists, "> " callouts, plus inline **bold**, *italic*, `code`, and
 // [links](https://…). External links open in a new tab; in-app links whose URL
 // contains a hash route (#/…) navigate in place via the HashRouter, so the user
 // stays in the same window. HTML comments are stripped.
+//
+// Structure for assistive tech (1.3.1, audit #25). Catalog authors write
+// section titles as a bold-only line ("**Sources**") and notes as "> **Title.**
+// body" callouts. A bold-only paragraph renders as a real heading, and a
+// callout renders as a role="note" block whose bold lead-in is its heading.
+// Both use `headingLevel`, which the caller sets to fit where the Markdown
+// sits in the page outline (e.g. 3 under an h2).
 // Content is first-party (authored in this repo's YAML), so there is no
 // dangerouslySetInnerHTML and no need for a full CommonMark parser; if the
 // content grows to need tables/footnotes/etc., swap this for a build-time
@@ -16,15 +23,25 @@ interface MarkdownProps {
   children?: string;
   /** Extra class on the wrapper (the wrapper always carries `md`). */
   className?: string;
+  /** Heading level for bold-only lines and callout titles, and the level a
+      single "#" maps to. Default 3. */
+  headingLevel?: number;
 }
 
 type Block =
   | { type: "heading"; level: number; text: string }
+  | { type: "pseudo-heading"; text: string }
+  | { type: "callout"; title: string | null; text: string }
   | { type: "p"; text: string }
   | { type: "ul"; items: string[] }
   | { type: "ol"; items: string[] };
 
 const HEADING_RE = /^(#{1,6})\s+(.*)$/;
+const QUOTE_RE = /^\s*>\s?/;
+/** A paragraph that is nothing but one bold run, e.g. "**Sources**". */
+const BOLD_ONLY_RE = /^\*\*([^*]+)\*\*:?$/;
+/** A callout's bold lead-in, e.g. "**Constants pending confirmation.** …". */
+const LEAD_RE = /^\*\*([^*]+)\*\*\s*/;
 const UL_RE = /^\s*[-*]\s+/;
 const OL_RE = /^\s*\d+\.\s+/;
 
@@ -74,6 +91,22 @@ function parseBlocks(text: string): Block[] {
       blocks.push({ type: "ol", items: gatherItems(OL_RE) });
       continue;
     }
+    if (QUOTE_RE.test(line)) {
+      const quoted: string[] = [];
+      while (i < lines.length && QUOTE_RE.test(lines[i])) {
+        const t = lines[i].replace(QUOTE_RE, "").trim();
+        if (t) quoted.push(t);
+        i++;
+      }
+      const body = quoted.join(" ");
+      const lead = LEAD_RE.exec(body);
+      blocks.push(
+        lead
+          ? { type: "callout", title: lead[1].trim(), text: body.slice(lead[0].length) }
+          : { type: "callout", title: null, text: body },
+      );
+      continue;
+    }
     // Paragraph: fold soft-wrapped lines together until a blank line or the
     // start of a heading/list.
     const para: string[] = [];
@@ -82,12 +115,15 @@ function parseBlocks(text: string): Block[] {
       lines[i].trim() &&
       !HEADING_RE.test(lines[i]) &&
       !UL_RE.test(lines[i]) &&
-      !OL_RE.test(lines[i])
+      !OL_RE.test(lines[i]) &&
+      !QUOTE_RE.test(lines[i])
     ) {
       para.push(lines[i].trim());
       i++;
     }
-    blocks.push({ type: "p", text: para.join(" ") });
+    const text = para.join(" ");
+    const bold = BOLD_ONLY_RE.exec(text);
+    blocks.push(bold ? { type: "pseudo-heading", text: bold[1].trim() } : { type: "p", text });
   }
   return blocks;
 }
@@ -148,7 +184,8 @@ function renderInline(text: string, keyPrefix: string): ReactNode[] {
   return out;
 }
 
-export function Markdown({ children, className }: MarkdownProps) {
+export function Markdown({ children, className, headingLevel = 3 }: MarkdownProps) {
+  const level = (n: number) => `h${Math.max(1, Math.min(6, n))}`;
   const text = (children ?? "").replace(/\r\n/g, "\n").replace(/<!--[\s\S]*?-->/g, "").trim();
   if (!text) return null;
   const blocks = parseBlocks(text);
@@ -159,9 +196,27 @@ export function Markdown({ children, className }: MarkdownProps) {
         switch (b.type) {
           case "heading":
             return createElement(
-              `h${Math.min(6, b.level)}`,
+              level(headingLevel - 1 + b.level),
               { key },
               renderInline(b.text, key),
+            );
+          case "pseudo-heading":
+            return createElement(
+              level(headingLevel),
+              { key, className: "md-subhead" },
+              renderInline(b.text, key),
+            );
+          case "callout":
+            return (
+              <div key={key} className="md-callout" role="note">
+                {b.title &&
+                  createElement(
+                    level(headingLevel),
+                    { className: "md-callout-title" },
+                    renderInline(b.title, `${key}-t`),
+                  )}{" "}
+                <p>{renderInline(b.text, key)}</p>
+              </div>
             );
           case "ul":
             return (

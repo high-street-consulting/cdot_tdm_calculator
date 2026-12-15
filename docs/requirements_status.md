@@ -78,10 +78,10 @@ The project is **well past the Sprint-1 proof of concept**; it is a working Reac
 
 | ID | Pri | Status | Notes |
 |----|-----|--------|-------|
-| AC-01 | Must | 🟡 | Built to accessibility best practices (skip link, ARIA, accessible native-`<dialog>` modals, keyboard selection, accessible HTML report view). **Formal WCAG 2.1/2.2 AA conformance pending the AC-04 audit.** |
+| AC-01 | Must | 🟡 | Built to accessibility best practices (skip link, ARIA, accessible native-`<dialog>` modals, keyboard selection, accessible HTML report view). Remediation of the Mobikasa WCAG 2.2 AA audit (2026-11-06, 26 findings) is on branch `accessibility-remediation`: 24 fixed, including #16 (drawing) through an equivalent keyboard path (TAZ ID search, Select zones in view, Selected zones list). #5–6 (Esri basemap label contrast): not fixed; the map uses Light Gray Canvas to match CDOT's own maps, approved by CDOT as an exception. Response log: `docs/accessibility_remediation.md`. **Formal conformance pending the AC-04 re-test.** |
 | AC-02 | Must | 🟡 | Screen-reader-compatible interface is the chosen path; a phone-based alternative is not established. |
 | AC-03 | Must | ✅ | Footer links to the CDOT Accessibility page. |
-| AC-04 | Must | 🔵 | Third-party audit + VPAT: not yet conducted (external; budget 1–3 weeks before release). |
+| AC-04 | Must | 🟡 | Third-party audit conducted by Mobikasa (WCAG 2.2 AA, 2026-11-06; 4 Critical, 16 High, 6 Low). Remediation under AC-01; re-test and VPAT outstanding. |
 | AC-05 | Must | 🔵 | CDOT Communications (F. Michaels) accessibility coordination: process item. |
 
 ## 4.6 Documentation & User Guidance
@@ -116,16 +116,15 @@ The project is **well past the Sprint-1 proof of concept**; it is a working Reac
 ## Remaining work, prioritized
 
 **Required for release (Must-Have / compliance):**
-1. **AC-04: Third-party accessibility audit + VPAT** (external; 1–3 wks). Gating for public release.
-2. **AC-01 / AC-02: Accessibility remediation** from the audit; settle the non-visual access alternative.
-3. **Production hosting** on CDOT OIT infrastructure (tech-stack §5.1; coordinate with OIT); interim hosting only. The build is static with no server-side dependency, so this is a provisioning task, not a design one.
-4. **AC-05**: Engage CDOT Communications for the compliance review.
-5. **DI-02**: Refresh baseline to the **2025 SWTDM** base year when available (formulas are %-based, so no recalibration expected).
+1. **AC-04: Accessibility re-test + VPAT** (external). The audit is done and remediated (AC-01); the re-test and VPAT gate public release.
+2. **Production hosting** on CDOT OIT infrastructure (tech-stack §5.1; coordinate with OIT); interim hosting only. The build is static with no server-side dependency, so this is a provisioning task, not a design one.
+3. **AC-05**: Engage CDOT Communications for the compliance review.
+4. **DI-02**: Refresh baseline to the **2025 SWTDM** base year when available (formulas are %-based, so no recalibration expected).
 
 **Strongly desired (Should-Have):**
-6. **DG-03 quick-start**: the one-page version is the last documentation item. (**DG-04 user guide** and **DG-05 overview video** are done.)
-7. **MC-06 corridor-level select-link analysis**, once CDOT provides corridor definitions.
-8. **MC-01b**: broaden geographic-context scaling of effect sizes across more strategies.
+5. **DG-03 quick-start**: the one-page version is the last documentation item. (**DG-04 user guide** and **DG-05 overview video** are done.)
+6. **MC-06 corridor-level select-link analysis**, once CDOT provides corridor definitions.
+7. **MC-01b**: broaden geographic-context scaling of effect sizes across more strategies.
 
 **Nice to have (Could-Have):**
-9. **OR-06** presentation charts/graphics; **UI-08** save/resume; **DI-04** National Zoning Atlas land-use; **DI-06** micromobility data feeds; **DI-03** OSM bike facilities.
+8. **OR-06** presentation charts/graphics; **UI-08** save/resume; **DI-04** National Zoning Atlas land-use; **DI-06** micromobility data feeds; **DI-03** OSM bike facilities.

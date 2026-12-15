@@ -33,6 +33,7 @@ html[data-brand="highstreet"] .hdr { border-bottom: 1px solid #D4D4D4; }
 html[data-brand="highstreet"] .hdr-title { color: var(--brand-primary); }
 .hdr-title .sub { display:block; font-size: 13px; color: #6B6B6B; font-weight: 400; margin-top: 1px; letter-spacing: 0; }
 .hdr-nav { display:flex; gap: 2px; align-items:center; margin-left: 8px; }
+.hdr-nav ul { display: flex; gap: 2px; align-items: center; list-style: none; margin: 0; padding: 0; }
 .hdr-nav button,
 .hdr-nav a {
   font: inherit; font-size: 15px; color:#4A4A4A;
@@ -298,6 +299,12 @@ html[data-brand="highstreet"] .hdr-nav a.active { color: var(--brand-secondary);
 .map-tool.active {
   background: var(--cdot-dark-blue); color: #fff; border-color: var(--cdot-dark-blue);
 }
+/* Hovering the ACTIVE tool must stay dark: the generic :hover rule above is
+   more specific than .active and painted a near-white background under the
+   white "Drawing..." label (~1.1:1, 1.4.3, audit #4). */
+.map-tool.active:hover:not(:disabled) {
+  background: var(--cdot-dark-blue-hover); color: #fff; border-color: var(--cdot-dark-blue-hover);
+}
 .map-tool-hint {
   font-size: 12px; color: #4A4A4A;
   background: rgba(255,255,255,.95); border: 1px solid #D4D4D4;
@@ -316,9 +323,6 @@ html[data-brand="highstreet"] .hdr-nav a.active { color: var(--brand-secondary);
   box-shadow: 0 2px 6px rgba(0,0,0,.10);
   display: flex; flex-direction: column; gap: 6px;
   max-width: 230px; text-align: left;
-}
-.map-reflayers-note {
-  margin: 0 0 2px; font-size: 11px; color: #6B6B6B; line-height: 1.35;
 }
 .map-reflayers-item {
   display: flex; align-items: center; gap: 7px;
@@ -482,6 +486,11 @@ html[data-brand="highstreet"] .hdr-nav a.active { color: var(--brand-secondary);
 .doc-table tbody td:first-child code,
 .doc-table tbody th { color: var(--cdot-dark-blue); }
 .doc-table td code { background: transparent; border: 0; padding: 0; }
+/* Row headers that read as ordinary first-column text (cap-tier table). */
+.doc-table tbody th.row-label {
+  font-size: 14px; text-transform: none; letter-spacing: 0;
+  font-weight: 400; color: #141414; background: none;
+}
 
 .doc-code {
   background: #F2F4F9; border: 1px solid #DEE2EE;
@@ -589,6 +598,8 @@ html[data-brand="highstreet"] .hdr-nav a.active { color: var(--brand-secondary);
 .map-search-host .esri-search__dropdown calcite-button,
 .map-search-host .esri-search__submit-button { height: 28px; }
 
+
+
 /* No focus ring on the host: Calcite already draws one on whichever part has
    focus, and a second navy line around it read as a doubled border. */
 
@@ -599,11 +610,16 @@ html[data-brand="highstreet"] .hdr-nav a.active { color: var(--brand-secondary);
   flex: 1 1 auto; min-width: 0;
 }
 
-/* Source-selector caret. Flattened so it reads as part of the bar, with a
-   divider standing in for its own border. */
+/* Source-selector caret: HIDDEN. Its toggle had no aria-expanded and its
+   options weren't announced (4.1.2, audit #12/#13), and the markup is inside
+   Esri's widget where we can't fix it. The search is pinned to "All"
+   (activeSourceIndex: -1 in MapView), which already covers addresses and TAZ
+   IDs, so the menu only let users narrow to one source. display:none also
+   takes it out of the accessibility tree. The flattened styling below is kept
+   in case the menu is ever restored. */
 .map-search-host .esri-search__dropdown {
   flex: 0 0 auto;
-  display: flex; align-items: stretch;
+  display: none; align-items: stretch;
   border-right: 1px solid #DEDEDE;
   --calcite-button-background-color: transparent;
   --calcite-button-border-color: transparent;
@@ -759,17 +775,19 @@ html[data-brand="highstreet"] .btn-outline { color: var(--brand-secondary); bord
 .info-i { width: 16px; height: 16px; border-radius: 50%; background: #EBEBEB; color: #6B6B6B; display: inline-flex; align-items: center; justify-content: center; font-size: 11px; font-family: Georgia, serif; font-style: italic; font-weight: 700; cursor: help; flex-shrink: 0; position: relative; }
 .info-i:hover { background: var(--cdot-dark-blue); color: #fff; }
 button.info-i, a.info-i { padding: 4px; width: 24px; height: 24px; border: 0; }
-/* Custom hover/focus tooltip: the native `title` attribute is unreliable
-   (often doesn't render). Text is supplied via the `data-tip` attribute. */
-.info-i[data-tip]:not([data-tip=""]):hover::after,
-.info-i[data-tip]:not([data-tip=""]):focus-visible::after {
-  content: attr(data-tip);
-  position: absolute;
-  top: calc(100% + 6px);
+/* Tooltip bubble rendered by <InfoTip> (src/components/InfoTip.tsx), which
+   handles hover persistence, Esc dismissal and touch (WCAG 1.4.13). The
+   bubble is fixed-position: InfoTip sets left/top from the trigger's rect and
+   keeps it inside the window (so it never runs off-screen at high zoom or gets
+   clipped by a scrolling panel). It is hidden via [hidden]. */
+.info-tip { position: relative; display: inline-flex; vertical-align: middle; }
+.info-tip-bubble {
+  position: fixed;
+  top: 0;
   left: 0;
   z-index: 1000;
   width: max-content;
-  max-width: 260px;
+  max-width: min(260px, calc(100vw - 16px));
   white-space: normal;
   text-align: left;
   font: 400 12px/1.45 -apple-system, system-ui, "Segoe UI", sans-serif;
@@ -780,14 +798,21 @@ button.info-i, a.info-i { padding: 4px; width: 24px; height: 24px; border: 0; }
   padding: 8px 10px;
   border-radius: 6px;
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.22);
-  pointer-events: none;
+  text-transform: none;
+  cursor: auto;
 }
+/* Invisible bridge over the 6px gap, so the pointer can travel from the
+   trigger onto the bubble without "leaving" (1.4.13 hoverable). Flips to the
+   bubble's bottom edge when there's no room below and it opens above. */
+.info-tip-bubble::before {
+  content: ""; position: absolute; left: 0; right: 0; top: -6px; height: 6px;
+}
+.info-tip-bubble[data-place="above"]::before { top: auto; bottom: -6px; }
 /* Capped-strategy info icon (results page): recolor to match the CAPPED tag
    (orange) instead of the default blue, icon + hover + tooltip bubble. */
 .info-i.capped-info { background: #FFF1E8; color: var(--cdot-orange-press); }
 .info-i.capped-info:hover { background: var(--cdot-orange); color: #fff; }
-.info-i.capped-info[data-tip]:not([data-tip=""]):hover::after,
-.info-i.capped-info[data-tip]:not([data-tip=""]):focus-visible::after {
+.info-tip:has(.capped-info) .info-tip-bubble {
   background: var(--cdot-orange-press);
 }
 
@@ -874,7 +899,7 @@ button.info-i, a.info-i { padding: 4px; width: 24px; height: 24px; border: 0; }
 .chip .v { font-weight: 600; font-variant-numeric: tabular-nums; color: #141414; }
 .chip.active { border-color: var(--cdot-dark-blue); background: var(--cdot-dark-blue-05); }
 
-.sr-only { position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); }
+.sr-only { position:absolute; width:1px; height:1px; margin:-1px; padding:0; border:0; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap; }
 
 /* Switches */
 .switch { position: relative; display: inline-block; width: 32px; height: 18px; }
@@ -889,12 +914,21 @@ button.info-i, a.info-i { padding: 4px; width: 24px; height: 24px; border: 0; }
 
 /* ───── Accessibility ─────
    Global keyboard focus ring. Visible only for keyboard navigation
-   (`:focus-visible`), so mouse users don't see it on click. Two-tone
-   ring (offset + outline) renders against both light and dark surfaces. */
+   (`:focus-visible`), so mouse users don't see it on click.
+   Two-tone: a dark outline with a white band filling the 2px offset gap
+   (box-shadow spread), so the ring keeps >= 3:1 against light AND dark
+   surfaces. A dark outline alone vanished on the dark Results hero
+   (1.4.11 / 2.4.7, audit #8). Component rules that restyle the outline keep
+   the white band unless they also set box-shadow. */
 :focus-visible {
   outline: 2px solid var(--cdot-dark-blue);
   outline-offset: 2px;
   border-radius: 2px;
+  box-shadow: 0 0 0 2px #fff;
+}
+/* On dark surfaces the outline itself goes white. */
+.cart-hero :focus-visible {
+  outline-color: #fff;
 }
 /* Inputs that already paint their own focus border don't need the offset */
 input:focus-visible,

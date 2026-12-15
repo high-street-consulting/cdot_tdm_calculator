@@ -15,6 +15,7 @@ import { downloadResultsCsv } from "../data/exportCsv";
 import { annualVmtToGhgTonnes, ANNUAL_VMT_PER_CAR } from "../strategies/ghg";
 import { getStrategyContext, OVERRIDE_FORMATTERS } from "../strategies/context";
 import { CategoryIcon } from "./CategoryIcon";
+import { InfoTip } from "./InfoTip";
 
 /** Human label for each cap tier, used in the CAPPED info tooltip. */
 const CAP_TIER_LABEL: Record<string, string> = {
@@ -225,15 +226,13 @@ export function CartView({
                             }}
                           >
                             {capPct != null ? `CAPPED · max ${capPct}%` : "CAPPED"}
-                            <a
-                              className="info-i capped-info"
+                            <InfoTip
+                              className="capped-info"
                               href="#/methodology"
-                              data-tip={capTip}
-                              aria-label={`Why is this capped? ${capTip}`}
+                              tip={capTip}
+                              label="Why is this capped? (opens Methodology)"
                               style={{ width: 14, height: 14, fontSize: 10 }}
-                            >
-                              i
-                            </a>
+                            />
                           </span>
                         )}
                         {/* A superseded strategy contributes 0 to the package: a
@@ -251,15 +250,13 @@ export function CartView({
                             }}
                           >
                             ALREADY COUNTED
-                            <a
-                              className="info-i capped-info"
+                            <InfoTip
+                              className="capped-info"
                               href="#/methodology"
-                              data-tip={supersededTip}
-                              aria-label={`Why does this add nothing? ${supersededTip}`}
+                              tip={supersededTip}
+                              label="Why does this add nothing? (opens Methodology)"
                               style={{ width: 14, height: 14, fontSize: 10 }}
-                            >
-                              i
-                            </a>
+                            />
                           </span>
                         )}
                       </div>
@@ -359,14 +356,12 @@ export function CartView({
                   <td className="cat-ic-cell" aria-hidden="true" />
                   <th scope="row" className="nm">
                     Overlap &amp; cap adjustment{" "}
-                    <a
-                      className="info-i"
+                    <InfoTip
                       href="#/methodology?s=combining"
-                      data-tip="Strategies acting on the same trips are combined so their reductions don't double-count, and are held to CAPCOA caps — so the package total is less than the sum of the individual category reductions. This line is that difference. Click for the methodology."
-                      aria-label="Overlap and cap adjustment: strategies acting on the same trips are combined so their reductions don't double-count, and are held to CAPCOA caps, so the package total is less than the sum of the individual category reductions. This line is that difference. Opens the methodology page."
-                    >
-                      i
-                    </a>
+                      align="end"
+                      tip="Strategies acting on the same trips are combined so their reductions don't double-count, and are held to CAPCOA caps — so the package total is less than the sum of the individual category reductions. This line is that difference. Click for the methodology."
+                      label="About the overlap and cap adjustment (opens Methodology)"
+                    />
                   </th>
                   <td className="v">
                     {combinationAdjustmentPct >= 0 ? "−" : "+"}

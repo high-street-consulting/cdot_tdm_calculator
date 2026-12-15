@@ -81,9 +81,9 @@ export function MethodologyView() {
             bikeable days) are queried from the enriched hosted feature layer.
           </li>
           <li>
-            <b>Configure strategies.</b> Each strategy reads the per-TAZ
-            attributes plus user-supplied inputs (sliders, numbers,
-            selectors) and computes <code>pct_vmt_reduction</code> and{" "}
+            <b>Configure strategies.</b> Strategies use the per-TAZ
+            attributes and user inputs (sliders, numbers, selectors) to
+            compute <code>pct_vmt_reduction</code> and{" "}
             <code>daily_vmt_reduction</code> per TAZ. Strategies that act on
             a sub-purpose of VMT (commute, recreational) scope the base
             accordingly using <code>VMT_PURPOSE_SHARE</code>.
@@ -180,32 +180,33 @@ export function MethodologyView() {
           page had its contribution limited by one of these maximums.
         </p>
         <table className="doc-table">
+          <caption className="sr-only">CAPCOA combination caps by place type: maximum combined VMT reduction for each cap tier</caption>
           <thead>
             <tr>
-              <th>Cap tier</th>
-              <th>urban_core</th>
-              <th>urban</th>
-              <th>suburban</th>
-              <th>rural</th>
+              <th scope="col">Cap tier</th>
+              <th scope="col">urban_core</th>
+              <th scope="col">urban</th>
+              <th scope="col">suburban</th>
+              <th scope="col">rural</th>
             </tr>
           </thead>
           <tbody>
             <tr>
-              <td>Global maximum (all measures)</td>
+              <th scope="row" className="row-label">Global maximum (all measures)</th>
               <td>{PLACE_TYPE_CAPS.global.urban_core}%</td>
               <td>{PLACE_TYPE_CAPS.global.urban}%</td>
               <td>{PLACE_TYPE_CAPS.global.suburban}%</td>
               <td>{PLACE_TYPE_CAPS.global.rural}%</td>
             </tr>
             <tr>
-              <td>Category maximum (land use, neighborhood, parking, transit)</td>
+              <th scope="row" className="row-label">Category maximum (land use, neighborhood, parking, transit)</th>
               <td>{PLACE_TYPE_CAPS.category.urban_core}%</td>
               <td>{PLACE_TYPE_CAPS.category.urban}%</td>
               <td>{PLACE_TYPE_CAPS.category.suburban}%</td>
               <td>{PLACE_TYPE_CAPS.category.rural}%</td>
             </tr>
             <tr>
-              <td>Land-use subcategory</td>
+              <th scope="row" className="row-label">Land-use subcategory</th>
               <td>{PLACE_TYPE_CAPS.land_use.urban_core}%</td>
               <td>{PLACE_TYPE_CAPS.land_use.urban}%</td>
               <td>{PLACE_TYPE_CAPS.land_use.suburban}%</td>
@@ -256,6 +257,7 @@ export function MethodologyView() {
           employment per sq mi) against NCHRP-style thresholds:
         </p>
         <table className="doc-table">
+          <caption className="sr-only">Default commute mode shares by area type, used when ACS data is suppressed</caption>
           <thead>
             <tr>
               <th scope="col">Area type</th>
@@ -316,9 +318,9 @@ export function MethodologyView() {
       <section className="doc-section">
         <h2>Strategy formulas</h2>
         <p>
-          Each strategy below shows the formula, its elasticity or effect
-          size, and the citation it's drawn from. User inputs (sliders,
-          numbers, selectors) feed the formula's terms.
+          The formulas below list the elasticity or effect size used for
+          each strategy and its source. User inputs (sliders, numbers,
+          selectors) feed the formula terms.
         </p>
         {CATEGORIES.map((cat) => {
           const list = STRATEGIES.filter((s) => s.category === cat.id);
@@ -348,6 +350,7 @@ export function MethodologyView() {
       <section className="doc-section">
         <h2>Elasticities and effect sizes</h2>
         <table className="doc-table">
+          <caption className="sr-only">Elasticities and effect sizes, with citations</caption>
           <thead>
             <tr>
               <th scope="col">Key</th>
@@ -373,6 +376,7 @@ export function MethodologyView() {
 
         <h3>Pre-quantified program effects</h3>
         <table className="doc-table">
+          <caption className="sr-only">Pre-quantified program effects and their use</caption>
           <thead>
             <tr>
               <th scope="col">Key</th>
@@ -393,6 +397,7 @@ export function MethodologyView() {
 
         <h3>Shared micromobility substitution ratios</h3>
         <table className="doc-table">
+          <caption className="sr-only">Shared micromobility auto-trip substitution ratios by vehicle type</caption>
           <thead>
             <tr>
               <th scope="col">Type</th>
@@ -420,6 +425,7 @@ export function MethodologyView() {
           adding a matching column to the prepared TAZ table.
         </p>
         <table className="doc-table">
+          <caption className="sr-only">Behavioral default parameters, with citations</caption>
           <thead>
             <tr><th scope="col">Parameter</th><th scope="col">Value</th><th scope="col">Citation</th></tr>
           </thead>
@@ -446,6 +452,7 @@ export function MethodologyView() {
           commute-only or recreational-only VMT.
         </p>
         <table className="doc-table">
+          <caption className="sr-only">Share of daily VMT by trip purpose</caption>
           <thead><tr><th scope="col">Purpose</th><th scope="col">Share of daily VMT</th></tr></thead>
           <tbody>
             <tr><td>Commute</td><td>{(VMT_PURPOSE_SHARE.commute * 100).toFixed(0)}%</td></tr>
@@ -492,7 +499,9 @@ function StrategyDoc({ s }: { s: StrategyMeta }) {
       </div>
       <div className="doc-strat-formula">{s.formula}</div>
       {s.methodologyDetail ? (
-        <Markdown className="doc-strat-source">{s.methodologyDetail}</Markdown>
+        <Markdown className="doc-strat-source" headingLevel={5}>
+          {s.methodologyDetail}
+        </Markdown>
       ) : (
         <p className="doc-strat-source">{s.source}</p>
       )}

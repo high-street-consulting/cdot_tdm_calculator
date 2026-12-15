@@ -12,7 +12,8 @@
    .app-banners so the count of grid children never changes. */
 .shop-app {
   display: grid;
-  grid-template-rows: 56px 64px auto 1fr auto;
+  /* Basket bar row: 64px at rest, taller when its metrics wrap (see .totals). */
+  grid-template-rows: 56px minmax(64px, auto) auto 1fr auto;
   height: 100vh;
   /* Mobile browsers size 100vh to the viewport with the URL bar *hidden*, so on
      a phone the footer (and part of the map) sat below the fold until you
@@ -71,6 +72,7 @@
      and Start-over always fit before the metrics start to squeeze. */
   grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: center;
+  min-height: 64px;
   gap: 20px;
   padding: 0 24px;
   box-sizing: border-box;
@@ -183,13 +185,13 @@
 .basket-bar .area-chip .mini { color: #6B6B6B; font-size: 13px; margin-left: 4px; }
 
 .basket-bar .totals {
-  display: flex; align-items: center; gap: 20px;
+  display: flex; align-items: center; gap: 6px 20px;
   border-left: 1px solid #EBEBEB; padding-left: 20px;
   white-space: nowrap;
-  /* Shrink track (see .basket-bar grid): when space gets tight the strip
-     compresses: the inter-metric gap tightens and, if still cramped, the
-     leftmost metrics clip here rather than pushing Start-over off-screen. */
-  min-width: 0; overflow: hidden;
+  /* Shrink track (see .basket-bar grid): when space gets tight (a narrow window,
+     or browser zoom) the metrics WRAP onto a second line and the bar grows,
+     rather than clipping. Clipping hid "Basket impact" at 125-150% zoom. */
+  min-width: 0; flex-wrap: wrap; padding-block: 6px;
 }
 .basket-bar .totals > div { display: flex; flex-direction: column; justify-content: center; flex-shrink: 0; }
 .basket-bar .totals .lab { font-size: 10px; text-transform: uppercase; letter-spacing: .06em; color: #6B6B6B; font-weight: 700; line-height: 1.2; }
@@ -248,7 +250,7 @@
   padding: 20px 18px; overflow-y: auto;
 }
 .shop-aside .aside-title { margin: 0 0 14px; font-size: 15px; font-weight: 700; color: #141414; letter-spacing: -0.01em; }
-.shop-aside h3 { margin: 0 0 10px; font-size: 12px; text-transform: uppercase; letter-spacing: .08em; color: #6B6B6B; font-weight: 700; }
+.shop-aside .aside-label { margin: 0 0 10px; font-size: 12px; text-transform: uppercase; letter-spacing: .08em; color: #6B6B6B; font-weight: 700; }
 .shop-aside .cat-nav { display: flex; flex-direction: column; gap: 2px; margin-bottom: 24px; }
 .shop-aside .cat-nav button {
   display: grid; grid-template-columns: 28px 1fr auto; gap: 10px; align-items: center;
@@ -289,7 +291,19 @@
   background: #fff; border: 1px solid #8C8C8C; border-radius: 2px;
   padding: 8px 12px; margin-bottom: 18px; max-width: 520px;
 }
-.shop-search input { flex: 1; border: 0; outline: 0; font-family: inherit; font-size: 15px; color: #141414; background: transparent; }
+.shop-search input { flex: 1; min-width: 0; border: 0; outline: 0; font-family: inherit; font-size: 15px; color: #141414; background: transparent; -webkit-appearance: none; appearance: none; }
+/* type="search" (gives the field the searchbox role) — the app draws its own
+   clear button, so drop the engine's. */
+.shop-search input::-webkit-search-cancel-button,
+.shop-search input::-webkit-search-decoration { -webkit-appearance: none; display: none; }
+/* The input drops its own outline (it sits borderless inside the box), so the
+   BOX shows keyboard focus. Without this the search field had no visible focus
+   indicator at all (2.4.7). */
+.shop-search:focus-within {
+  border-color: var(--cdot-dark-blue);
+  outline: 2px solid var(--cdot-dark-blue);
+  outline-offset: 2px;
+}
 .shop-search .ic { color: #6B6B6B; display: inline-flex; }
 .shop-search-clr {
   width: 24px; height: 24px;
@@ -325,7 +339,14 @@
   position: relative; overflow: hidden;
 }
 .product-card:hover { border-color: var(--cdot-dark-blue); box-shadow: 0 4px 12px rgba(0,25,112,.08); transform: translateY(-1px); }
-.product-card:focus-visible { outline: 2px solid var(--cdot-dark-blue); outline-offset: 2px; border-color: var(--cdot-dark-blue); }
+/* The name button is the card's control; the card draws its focus ring. */
+.product-card:has(.card-open:focus-visible) { outline: 2px solid var(--cdot-dark-blue); outline-offset: 2px; border-color: var(--cdot-dark-blue); box-shadow: 0 0 0 2px #fff; }
+.product-card .card-open {
+  all: unset; cursor: pointer; overflow-wrap: anywhere;
+}
+.product-card .card-open:focus-visible { outline: none; box-shadow: none; }
+/* Stretched hit area: the whole card opens the strategy. */
+.product-card .card-open::after { content: ""; position: absolute; inset: 0; }
 .product-card.in-basket { border-color: var(--cdot-green); background: #F6FBF5; }
 /* Induced strategies: keep card neutral (orange text only via .metric.warn) */
 
@@ -444,6 +465,8 @@
 .shop-detail .overline {
   font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: #6B6B6B;
 }
+/* Overlines that are real headings (h3) keep the overline look. */
+.shop-detail h3.overline { margin: 0; line-height: inherit; }
 
 /* Bordered "↗ label" resource link button (opens in a new tab). */
 .shop-detail .resource-link {
@@ -507,7 +530,7 @@
 }
 .shop-detail .dhero .band-panel > * { position: relative; z-index: 1; }
 .shop-detail .dhero .band-panel .sku { font-family: var(--calcite-font-family-code); font-size: 12px; opacity: .9; letter-spacing: .04em; }
-.shop-detail .dhero .band-panel .cat-name { font-size: 12px; text-transform: uppercase; letter-spacing: .08em; font-weight: 700; margin-top: 8px; opacity: 1; }
+.shop-detail .dhero .band-panel .cat-name { font-size: 12px; text-transform: uppercase; letter-spacing: .08em; font-weight: 700; margin-top: 8px; margin-bottom: 0; opacity: 1; }
 .shop-detail .dhero .band-panel .cap-pill {
   align-self: flex-start; display: inline-flex; align-items: center; gap: 6px;
   padding: 4px 6px 4px 10px; border-radius: 999px;
@@ -654,7 +677,8 @@
   outline: 2px solid var(--cdot-dark-blue); outline-offset: -1px; border-color: var(--cdot-dark-blue);
 }
 .shop-detail .input-item .prov-note-input::placeholder { color: #6B6B6B; }
-.shop-detail .input-item .prov-note label .info-i { vertical-align: middle; }
+.shop-detail .input-item .prov-note-head { display: flex; align-items: center; gap: 4px; margin-bottom: 4px; }
+.shop-detail .input-item .prov-note-head label { margin-bottom: 0; }
 .shop-detail .input-item .prov-note-hint {
   margin-top: 4px; font-size: 11px; color: #6B6B6B; line-height: 1.4;
 }
@@ -928,7 +952,7 @@
   border-radius: 999px; padding: 1px 8px; line-height: 1.6;
 }
 /* Subtle, unobtrusive edit affordance: a small muted pencil icon tucked into
-   the row's top-right. Quiet by default (low-contrast grey), it brightens to
+   the row's top-right. Quiet by default (mid grey, still >= 3:1), it brightens to
    the brand blue on row hover / focus so it's discoverable without shouting. */
 .shop-detail .ctx-card .ctx-item-ov { position: relative; }
 /* Reserve room at the label line so text/chip never runs under the icon. */
@@ -938,7 +962,9 @@
   display: inline-flex; align-items: center; justify-content: center;
   width: 24px; height: 24px; padding: 0;
   background: none; border: none; border-radius: 4px;
-  color: #B4B7BC; cursor: pointer;
+  /* #6B6B6B: >= 4.9:1 on white / tinted card backgrounds. The old #B4B7BC
+     (~2:1) failed 1.4.11 Non-text Contrast (audit #3). */
+  color: #6B6B6B; cursor: pointer;
   transition: color .12s ease, background-color .12s ease, opacity .12s ease;
 }
 .shop-detail .ctx-card .ctx-ov-trigger svg { display: block; }
@@ -1177,10 +1203,6 @@
 .cart-breakdown .cat-table tr.cat-adjustment-row th.nm { font-weight: 400; font-style: italic; color: #6B6B6B; }
 .cart-breakdown .cat-table tr.cat-adjustment-row td.v { color: var(--cdot-orange-press); }
 .cart-breakdown .cat-adjustment-row .info-i { font-style: normal; vertical-align: middle; }
-/* Right-anchor the tooltip in the narrow results sidebar so it extends leftward
-   (into the page) instead of overflowing the viewport's right edge. */
-.cart-breakdown .cat-adjustment-row .info-i[data-tip]:hover::after,
-.cart-breakdown .cat-adjustment-row .info-i[data-tip]:focus-visible::after { left: auto; right: 0; }
 .cart-breakdown .capnote { font-size: 12px; color: var(--cdot-orange-press); margin-top: 6px; padding-left: 20px; }
 
 /* Co-benefits rows: simple two-column flex (label left, value right).
@@ -1250,8 +1272,9 @@
 .area-panel .source-note { font-size: 12px; color: #6B6B6B; line-height: 1.45; margin: 0; }
 .area-panel .cta { margin-top: 4px; padding-top: 16px; border-top: 1px solid #EBEBEB; }
 .area-panel .cta .btn-next { width: 100%; padding: 12px; background: var(--cdot-orange-cta); color: #fff; border: 0; border-radius: 2px; font-family: inherit; font-size: 16px; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
-.area-panel .cta .btn-next:hover:not(:disabled) { background: var(--cdot-orange-cta-hover); }
-.area-panel .cta .btn-next:disabled { background: #BFBFBF; cursor: not-allowed; }
+.area-panel .cta .btn-next:hover:not(:disabled):not([aria-disabled="true"]) { background: var(--cdot-orange-cta-hover); }
+.area-panel .cta .btn-next:disabled,
+.area-panel .cta .btn-next[aria-disabled="true"] { background: #BFBFBF; cursor: not-allowed; }
 
 /* ── Project baseline VMT card (area step) ─────────────────────────────
    A compact card in the area rail showing the current baseline VMT with a
@@ -1294,7 +1317,9 @@
   display: inline-flex; align-items: center; justify-content: center;
   width: 24px; height: 24px; padding: 0; flex-shrink: 0;
   background: none; border: none; border-radius: 4px;
-  color: #B4B7BC; cursor: pointer;
+  /* #6B6B6B: >= 4.9:1 on white / tinted card backgrounds. The old #B4B7BC
+     (~2:1) failed 1.4.11 Non-text Contrast (audit #3). */
+  color: #6B6B6B; cursor: pointer;
   transition: color .12s ease, background-color .12s ease;
 }
 .area-panel .baseline-card .baseline-ov-trigger svg { display: block; }
@@ -1457,6 +1482,17 @@
 .md h1, .md h2, .md h3, .md h4, .md h5, .md h6 {
   margin: 14px 0 6px; font-weight: 600; color: #141414; line-height: 1.3;
 }
+/* Bold-only catalog lines ("**Sources**") rendered as headings: keep the
+   size of the surrounding prose, so they read as before. */
+.md .md-subhead { font-size: 1em; font-weight: 700; margin: 12px 0 4px; }
+/* "> **Title.** body" catalog callouts. The title is a heading for the
+   outline but runs into its paragraph visually, as the bold lead-in did. */
+.md .md-callout {
+  margin: 12px 0; padding: 8px 12px;
+  border-left: 3px solid var(--cdot-orange-press); background: #FFF8F1;
+}
+.md .md-callout-title { display: inline; margin: 0; font-size: 1em; font-weight: 700; color: #141414; }
+.md .md-callout-title + p { display: inline; margin: 0; }
 .md-prose { font-size: 15px; color: #4A4A4A; }
 .md-help { font-size: 13px; color: #4A4A4A; }
 
@@ -1524,13 +1560,24 @@
 /* Tag filter chips. Used in the left-panel tag facets (alphabetized within
    each facet group). */
 .tag-chip {
+  position: relative; /* containing block for the visually-hidden checkbox */
   display: inline-flex; align-items: center; gap: 5px;
   padding: 4px 9px; border: 1px solid #D4D4D4; border-radius: 999px;
   background: #fff; color: #4A4A4A; font-family: inherit; font-size: 12px; cursor: pointer;
   text-transform: capitalize; transition: border-color .12s, background .12s, color .12s;
 }
 .tag-chip:hover { border-color: var(--cdot-dark-blue); }
-.tag-chip:focus-visible { outline: 2px solid var(--cdot-dark-blue); outline-offset: 1px; }
+/* Each chip is a <label> around a native checkbox. The checkbox is visually
+   hidden (not display:none, so it stays focusable and in the a11y tree) and
+   the chip draws its focus ring. */
+.tag-chip-input {
+  position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0;
+  overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
+}
+.tag-chip:has(.tag-chip-input:focus-visible) {
+  outline: 2px solid var(--cdot-dark-blue); outline-offset: 2px;
+  box-shadow: 0 0 0 2px #fff;
+}
 .tag-chip.on {
   background: var(--cdot-dark-blue); border-color: var(--cdot-dark-blue); color: #fff; font-weight: 600;
 }
@@ -1573,4 +1620,30 @@
 .product-card .card-tag {
   font-size: 10px; color: #6B6B6B; background: #F2F2F2;
   padding: 2px 7px; border-radius: 999px; text-transform: capitalize; white-space: nowrap;
+}
+
+/* ── Selected zones disclosure (area step) ─────────────────────────────
+   Collapsed by default: one quiet line in the panel. Expanded, it lists each
+   TAZ with a Remove button (the keyboard way to drop a single zone). */
+.area-panel .zone-list { font-size: 14px; color: #141414; }
+.area-panel .zone-list > summary {
+  cursor: pointer; font-weight: 600; color: var(--cdot-dark-blue);
+  padding: 4px 0; width: fit-content;
+}
+.area-panel .zone-list > ul {
+  list-style: none; margin: 8px 0 0; padding: 0;
+  max-height: 220px; overflow-y: auto;
+  border: 1px solid #EBEBEB; border-radius: 2px;
+}
+.area-panel .zone-list li {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  padding: 6px 10px; border-bottom: 1px solid #F2F2F2;
+}
+.area-panel .zone-list li:last-child { border-bottom: 0; }
+.area-panel .zone-list .link-btn { font-size: 13px; }
+
+/* Baseline override: message for a value that can't be used. #A4262C is
+   >= 6:1 on the editor's tinted background. */
+.area-panel .baseline-card .baseline-ov-error {
+  margin: 6px 0 0; font-size: 12px; color: #A4262C; font-weight: 600;
 }

@@ -35,6 +35,7 @@ import { isDefaultValue } from "../strategies/defaults";
 import type { TazInputs } from "../strategies/types";
 import { CategoryIcon } from "./CategoryIcon";
 import { Markdown } from "./Markdown";
+import { InfoTip } from "./InfoTip";
 
 interface DetailViewProps {
   strategyId: StrategyKey;
@@ -393,26 +394,26 @@ export function DetailView({
               </div>
               <div className="band-top">
                 {meta.uid && <div className="sku">{meta.uid}</div>}
-                {cat?.name && <div className="cat-name">{cat.name}</div>}
+                {/* An eyebrow label, not a section heading: it precedes the
+                    page h1, so it stays text, with its role spelled out. */}
+                {cat?.name && (
+                  <p className="cat-name">
+                    <span className="sr-only">Category: </span>
+                    {cat.name}
+                  </p>
+                )}
               </div>
               {subsectorCap != null && (
                 <div className="cap-pill">
                   {subsectorCap}% subsector cap
-                  {/* Info cue: the standard styled `.info-i` tooltip, fed via
-                      `data-tip`. The .band-panel is now overflow: visible (the
-                      bled-off imagery is clipped by the inner .band-clip
-                      instead), so this bubble is no longer cut off. aria-label
-                      carries the same copy for screen readers; the native
-                      `title` stays as a plain fallback. */}
-                  <button
-                    type="button"
-                    className="info-i cap-info"
-                    data-tip={capExplanation}
-                    title={capExplanation}
-                    aria-label={`What is a subsector cap? ${capExplanation}`}
-                  >
-                    i
-                  </button>
+                  {/* Info cue (InfoTip, WCAG 1.4.13). The .band-panel is
+                      overflow: visible (the bled-off imagery is clipped by the
+                      inner .band-clip instead), so the bubble isn't cut off. */}
+                  <InfoTip
+                    className="cap-info"
+                    tip={capExplanation}
+                    label="What is a subsector cap?"
+                  />
                 </div>
               )}
             </div>
@@ -423,7 +424,7 @@ export function DetailView({
                   found it duplicated the opening of `extendedDescription`. Falls
                   back to it only when no long-form narrative is authored. */}
               {meta.extendedDescription ? (
-                <Markdown className="md-prose dhero-about">
+                <Markdown className="md-prose dhero-about" headingLevel={2}>
                   {meta.extendedDescription}
                 </Markdown>
               ) : (
@@ -462,7 +463,9 @@ export function DetailView({
 
               {areaTypes.length > 0 && (
                 <div className="applic-context">
-                  <span className="overline">Recommended context</span>
+                  {/* Section titles inside "Applicability" (h2) are h3s
+                      styled as overlines (1.3.1, audit #25). */}
+                  <h3 className="overline">Recommended context</h3>
                   {areaTypes.map((at) => (
                     <span key={at} className="context-chip">
                       {areaTypeLabel(at)}
@@ -490,8 +493,8 @@ export function DetailView({
 
               {meta.guidance && (
                 <div className="applic-guidance">
-                  <div className="overline">When to use this strategy</div>
-                  <Markdown className="md-prose applic-guidance-body">
+                  <h3 className="overline">When to use this strategy</h3>
+                  <Markdown className="md-prose applic-guidance-body" headingLevel={4}>
                     {meta.guidance}
                   </Markdown>
                 </div>
@@ -658,20 +661,14 @@ export function DetailView({
                     ? `${subsectorCap}% combined for ${subsectorName}`
                     : "n/a"}
                   {subsectorCap != null && (
-                    <button
-                      type="button"
-                      className="info-i"
-                      data-tip={capExplanation}
-                      title={capExplanation}
-                      aria-label={`What is a subsector cap? ${capExplanation}`}
-                    >
-                      i
-                    </button>
+                    <InfoTip tip={capExplanation} label="What is a subsector cap?" />
                   )}
                 </div>
               </div>
               {meta.methodologyDetail && (
-                <Markdown className="md-prose">{meta.methodologyDetail}</Markdown>
+                <Markdown className="md-prose" headingLevel={3}>
+                  {meta.methodologyDetail}
+                </Markdown>
               )}
               <div className="formula-box">{meta.formula}</div>
             </div>
@@ -1139,16 +1136,15 @@ function InputControl({
     // document any input, not only overridden ones. Captured into the basket
     // entry's inputNotes and surfaced in the PDF report + on the results page.
     <div className="prov-note">
-      <label htmlFor={noteId}>
-        Source / justification (optional){" "}
-        <span
-          className="info-i"
-          tabIndex={0}
-          role="img"
-          data-tip="Describe the source of your assumptions or steps used to choose this value. Included in the exported PDF report. Provides helpful context for grant application evaluations."
-          aria-label="Describe the source of your assumptions or steps used to choose this value. Included in the exported PDF report. Provides helpful context for grant application evaluations."
-        >i</span>
-      </label>
+      {/* The info trigger sits BESIDE the label, not inside it: interactive
+          content inside a <label> is invalid and muddles the field's name. */}
+      <div className="prov-note-head">
+        <label htmlFor={noteId}>Source / justification (optional)</label>
+        <InfoTip
+          tip="Describe the source of your assumptions or steps used to choose this value. Included in the exported PDF report. Provides helpful context for grant application evaluations."
+          label="About source / justification"
+        />
+      </div>
       <textarea
         id={noteId}
         className="prov-note-input"
@@ -1240,21 +1236,10 @@ function InputControl({
     <div className={`input-item${modified ? " is-modified" : ""}${disabled ? " is-disabled" : ""}`}>
       <div className="row">
         <span className="label-wrap">
-          <label htmlFor={inputId}>
-            {input.label}
-            {input.source ? (
-              <>
-                {" "}
-                <span
-                  className="info-i"
-                  tabIndex={0}
-                  role="img"
-                  data-tip={input.source}
-                  aria-label={`Source: ${input.source}`}
-                >i</span>
-              </>
-            ) : null}
-          </label>
+          <label htmlFor={inputId}>{input.label}</label>
+          {input.source ? (
+            <InfoTip tip={input.source} label={`Source for ${input.label}`} />
+          ) : null}
           {provenance}
         </span>
       </div>
